@@ -168,25 +168,29 @@ o regera). Os playbooks são idempotentes — rodar de novo é seguro.
   (restaurado; os atalhos são escolhidos de novo, um a um) são trocados
   pelos novos na primeira execução.
 
-## YubiKey: receitas `ujust` da imagem
+## Chave de segurança (YubiKey): receitas `ujust` da imagem
 
 O pam_u2f e a chave GPG do cartão não são mais configurados aqui: a imagem
 [dakota-inspiron-5490](https://github.com/lbssousa/dakota-inspiron-5490)
-traz receitas interativas para isso, que cada pessoa roda quando quiser,
-com a chave na mão.
+traz receitas interativas para isso, `ujust security-key-*`, que servem
+para qualquer chave FIDO2 / OpenPGP (YubiKey, Nitrokey, …) e que cada
+pessoa roda quando quiser, com a chave na mão.
 
 | Antes (feature) | Agora |
 |---|---|
-| `yubikey-pam`, fase de sistema: pam_u2f no `system-auth` e drop-in do `polkit-agent-helper` | `ujust yubikey-u2f enable` |
-| `yubikey-pam`, fase de usuário: registro em `~/.config/Yubico/u2f_keys` | `ujust yubikey-u2f register` |
-| `gpg-yubikey`: chave pública do cartão no keyring, assinatura no git | `ujust yubikey-gpg import` |
+| `yubikey-pam`, fase de sistema: pam_u2f no `system-auth` e drop-in do `polkit-agent-helper` | `ujust security-key-u2f enable` |
+| `yubikey-pam`, fase de usuário: registro em `~/.config/Yubico/u2f_keys` | `ujust security-key-u2f register` |
+| `gpg-yubikey`: chave pública do cartão no keyring, assinatura no git | `ujust security-key-gpg import` |
 
 As receitas também removem chaves, ligam o PIN junto com o toque
 (`pin-on`/`pin-off`), desligam o pam_u2f (`disable`) e copiam as chaves SSH
-residentes (`ujust yubikey-ssh`). Numa máquina onde estas features já
-rodaram, nada precisa ser desfeito: o `enable` encontra a linha e o drop-in
-e não muda nada, e o `disable` reconhece os marcadores
-`# BEGIN/END yubikey pam_u2f` que elas deixaram. Escolhas antigas dessas
+residentes (`ujust security-key-ssh`). Numa máquina onde estas features já
+rodaram, nada precisa ser desfeito: o `enable` encontra a linha do pam_u2f
+e só renomeia o drop-in do polkit que elas deixaram
+(`polkit-agent-helper@.service.d/yubikey-u2f.conf`, agora
+`security-key-u2f.conf`; o nome antigo continua valendo até lá), e o
+`disable` remove o drop-in com qualquer dos dois nomes e reconhece os
+marcadores `# BEGIN/END yubikey pam_u2f` que elas deixaram. Escolhas antigas dessas
 features em `~/.config/bluefin-dakota-setup/features.yml` são ignoradas.
 
 O pcscd também não é mais configurado aqui. A YubiKey sumia para o GnuPG

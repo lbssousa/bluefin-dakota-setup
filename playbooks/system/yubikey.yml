@@ -12,7 +12,7 @@
 #
 # Esta play roda sempre (a feature é hidden em features.yml) e só remove o
 # que instalações antigas deixaram. Não faz nada se não houver o que remover.
-# O pam_u2f e a chave GPG do cartão ficam com as receitas `ujust yubikey-*`
+# O pam_u2f e a chave GPG do cartão ficam com as receitas `ujust security-key-*`
 # da mesma imagem.
 - name: YubiKey — remover o drop-in e a regra udev antigos do pcscd
   hosts: localhost
