@@ -1,0 +1,144 @@
+---
+# CodexBar, parte da máquina: o consumo dos agentes de IA (Claude,
+# Gemini/Antigravity, Codex, ...) num indicador do painel do GNOME.
+#
+#   CLI       a fórmula codexbar do tap steipete/tap (o autor do CodexBar,
+#             marcada como confiável com `brew trust`),
+#             que instala o binário Linux da release do GitHub no prefixo do
+#             administrador — o que roda esta fase, sem become — e no PATH
+#             de todo mundo. É ela que lê as credenciais que o Claude Code
+#             (~/.claude/.credentials.json) e o Gemini CLI
+#             (~/.gemini/oauth_creds.json) já guardam, de quem a roda.
+#   extensão  codexbar@inled.es, do zip da release do GitHub (o
+#             extensions.gnome.org ainda não tem versão para o GNOME 51),
+#             conferido pelo digest que o GitHub publica, em
+#             /usr/local/share/gnome-shell/extensions, para todos os
+#             usuários. O zip não traz o gschemas.compiled: ele é gerado
+#             aqui. Cada execução atualiza para a release nova, que vale a
+#             partir do próximo login.
+#
+# Ligar a extensão é de cada pessoa (playbooks/user/codexbar.yml).
+#
+# Desligada, a CLI e a extensão ficam (outras pessoas podem estar usando);
+# a parte de cada usuário é desfeita na fase de usuário.
+#
+# Uso: just apply codexbar
+- name: CodexBar (Homebrew e extensão do GNOME Shell)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: [codexbar]
+
+  vars:
+    feature_on: "{{ features['codexbar'] | default(true) }}"
+
+  tasks:
+    - name: CodexBar
+      when: feature_on | bool
+      block:
+        - name: Garantir o tap {{ codexbar_cli_tap }}
+          community.general.homebrew_tap:
+            name: "{{ codexbar_cli_tap }}"
+            path: "{{ homebrew_prefix }}/bin"
+            state: present
+
+        # O Homebrew só carrega fórmulas de taps de fora que alguém marcou
+        # como confiáveis (brew trust, guardado no home do administrador).
+        # Só esta fórmula, não o tap inteiro.
+        - name: Ler as fórmulas confiáveis do Homebrew
+          ansible.builtin.command: "{{ homebrew_prefix }}/bin/brew trust --json=v1"
+          register: codexbar_brew_trust
+          changed_when: false
+          check_mode: false
+
+        - name: Confiar na fórmula {{ codexbar_cli_formula }}
+          ansible.builtin.command: >-
+            {{ homebrew_prefix }}/bin/brew trust --formula {{ codexbar_cli_formula }}
+          changed_when: true
+          when: >-
+            codexbar_cli_formula not in (codexbar_brew_trust.stdout | from_json).formulae
+            and codexbar_cli_tap not in (codexbar_brew_trust.stdout | from_json).taps
+
+        - name: Instalar a CLI do CodexBar via Homebrew
+          community.general.homebrew:
+            name: "{{ codexbar_cli_formula }}"
+            path: "{{ homebrew_prefix }}/bin"
+            state: present
+
+        - name: Consultar a release da extensão no GitHub
+          ansible.builtin.uri:
+            url: >-
+              https://api.github.com/repos/{{ codexbar_gnome_repo }}/releases/{{
+              'latest' if codexbar_gnome_version | length == 0
+              else 'tags/' ~ codexbar_gnome_version }}
+            headers:
+              Accept: application/vnd.github+json
+            return_content: true
+          register: codexbar_gnome_release
+          check_mode: false
+
+        - name: Escolher o zip da extensão na release
+          ansible.builtin.set_fact:
+            codexbar_gnome_asset: >-
+              {{ codexbar_gnome_release.json.assets
+                 | selectattr('name', 'equalto', codexbar_gnome_uuid ~ '.shell-extension.zip') | first }}
+            codexbar_gnome_tag: "{{ codexbar_gnome_release.json.tag_name }}"
+
+        - name: Instalar a extensão em /usr/local/share
+          become: true
+          block:
+            - name: Garantir os diretórios em /usr/local
+              ansible.builtin.file:
+                path: "{{ item }}"
+                state: directory
+                mode: "0755"
+              loop:
+                - "{{ codexbar_gnome_zip | dirname }}"
+                - "{{ codexbar_gnome_dir | dirname }}"
+
+            # Com checksum, o get_url só baixa de novo quando o arquivo
+            # difere: o mesmo caminho serve para todas as versões.
+            - name: Baixar a extensão {{ codexbar_gnome_tag }}
+              ansible.builtin.get_url:
+                url: "{{ codexbar_gnome_asset.browser_download_url }}"
+                dest: "{{ codexbar_gnome_zip }}"
+                checksum: "{{ codexbar_gnome_asset.digest | default(omit, true) }}"
+                owner: root
+                group: root
+                mode: "0644"
+              register: codexbar_gnome_download
+
+            - name: Ver se a extensão já está instalada
+              ansible.builtin.stat:
+                path: "{{ codexbar_gnome_dir }}/metadata.json"
+              register: codexbar_gnome_installed
+
+            # Uma versão nova substitui a anterior inteira, sem deixar
+            # arquivos que ela não traz mais.
+            - name: Instalar a extensão {{ codexbar_gnome_tag }}
+              when: codexbar_gnome_download is changed or not codexbar_gnome_installed.stat.exists
+              block:
+                - name: Remover a versão anterior
+                  ansible.builtin.file:
+                    path: "{{ codexbar_gnome_dir }}"
+                    state: absent
+
+                - name: Criar o diretório da extensão
+                  ansible.builtin.file:
+                    path: "{{ codexbar_gnome_dir }}"
+                    state: directory
+                    owner: root
+                    group: root
+                    mode: "0755"
+
+                - name: Descompactar a extensão
+                  ansible.builtin.unarchive:
+                    src: "{{ codexbar_gnome_zip }}"
+                    dest: "{{ codexbar_gnome_dir }}"
+                    remote_src: true
+                    owner: root
+                    group: root
+
+                - name: Compilar o schema de configurações da extensão
+                  ansible.builtin.command: glib-compile-schemas {{ codexbar_gnome_dir }}/schemas
+                  changed_when: true

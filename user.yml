@@ -41,5 +41,8 @@
 - name: Zed com Podman
   ansible.builtin.import_playbook: playbooks/user/zed.yml
 
+- name: CodexBar no painel do GNOME
+  ansible.builtin.import_playbook: playbooks/user/codexbar.yml
+
 - name: Google Drive via rclone (opt-in)
   ansible.builtin.import_playbook: playbooks/user/rclone-gdrive.yml

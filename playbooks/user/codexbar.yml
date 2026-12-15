@@ -1,0 +1,75 @@
+---
+# CodexBar, parte de cada pessoa: liga a extensão codexbar@inled.es (que a
+# fase de sistema instala em /usr/local/share, com a CLI `codexbar`; veja
+# playbooks/system/codexbar.yml) na lista enabled-extensions do GNOME Shell,
+# e a tira da disabled-extensions, que prevalece sobre ela.
+#
+# Na primeira vez, a extensão aparece no painel só no próximo login: o
+# GNOME Shell não procura extensões novas com a sessão aberta. Os
+# provedores (Claude, Gemini, ...) que a CLI encontrar são ligados pela
+# própria extensão; o resto se escolhe nas preferências dela.
+#
+# Desligada (revert), sai da enabled-extensions; a configuração dela
+# (/org/gnome/shell/extensions/codexbar/) fica.
+#
+# Uso: just apply codexbar
+- name: CodexBar no painel do GNOME
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: [codexbar]
+
+  vars:
+    feature_on: "{{ features['codexbar'] | default(true) }}"
+
+  tasks:
+    - name: Ler as listas de extensões ligadas e desligadas
+      ansible.builtin.command: gsettings get org.gnome.shell {{ item }}
+      loop: [enabled-extensions, disabled-extensions]
+      register: codexbar_lists
+      changed_when: false
+      check_mode: false
+
+    # O gsettings imprime "['a', 'b']" ou "@as []": sem o prefixo de tipo,
+    # é uma lista YAML; o JSON de volta é um GVariant válido.
+    - name: Calcular as listas novas
+      ansible.builtin.set_fact:
+        codexbar_current: >-
+          {{ dict(codexbar_lists.results
+                  | map(attribute='item')
+                  | zip(codexbar_lists.results
+                        | map(attribute='stdout')
+                        | map('regex_replace', '^@as ', '')
+                        | map('from_yaml'))) }}
+
+    - name: Gravar as listas
+      ansible.builtin.command:
+        argv:
+          - gsettings
+          - set
+          - org.gnome.shell
+          - "{{ item.key }}"
+          - "{{ item.value | to_json }}"
+      loop:
+        - key: enabled-extensions
+          value: >-
+            {{ (codexbar_current['enabled-extensions'] + [codexbar_gnome_uuid]) | unique
+               if feature_on | bool
+               else codexbar_current['enabled-extensions'] | reject('equalto', codexbar_gnome_uuid) | list }}
+        - key: disabled-extensions
+          value: >-
+            {{ codexbar_current['disabled-extensions'] | reject('equalto', codexbar_gnome_uuid) | list
+               if feature_on | bool
+               else codexbar_current['disabled-extensions'] }}
+      loop_control:
+        label: "{{ item.key }}"
+      when: item.value != codexbar_current[item.key]
+      register: codexbar_set
+      changed_when: true
+
+    - name: Avisar quando a extensão aparece
+      ansible.builtin.debug:
+        msg: >-
+          CodexBar ligada. Se ela não aparecer no painel, saia da sessão e entre
+          de novo: o GNOME Shell só encontra extensões novas no login.
+      when: feature_on | bool and codexbar_set is changed

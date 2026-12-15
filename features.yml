@@ -188,6 +188,14 @@ features:
     default: true
     revert: false
 
+  - id: codexbar
+    group: dev
+    title: Consumo dos agentes de IA no painel (CodexBar)
+    effect: adds a CLI codexbar (tap steipete/tap do Homebrew) e a extensão CodexBar do GNOME Shell (release do GitHub, em /usr/local/share/gnome-shell/extensions), ligada para cada usuário; mostra as cotas de Claude, Gemini/Antigravity, Codex e outros com as credenciais que as CLIs deles já guardam
+    phases: [system, user]
+    default: true
+    revert: true
+
   - id: systemd-boot
     group: hardware
     title: systemd-boot sem menu

@@ -49,6 +49,9 @@
 - name: Zed (Homebrew)
   ansible.builtin.import_playbook: playbooks/system/zed.yml
 
+- name: "CodexBar: CLI (Homebrew) e extensão do GNOME Shell"
+  ansible.builtin.import_playbook: playbooks/system/codexbar.yml
+
 - name: systemd-boot sem menu
   ansible.builtin.import_playbook: playbooks/system/systemd-boot.yml
 

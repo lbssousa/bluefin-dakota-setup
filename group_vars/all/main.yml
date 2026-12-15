@@ -124,6 +124,25 @@ nvim_config_dir: "{{ target_xdg_config_home }}/nvim"
 zed_cask: zed
 zed_legacy_cask: zed-linux
 
+# CodexBar (playbooks/{system,user}/codexbar.yml) — o consumo dos agentes de
+# IA (Claude, Gemini/Antigravity, Codex, ...) no painel do GNOME. A extensão
+# (github.com/InledGroup/codexbar-gnome) só lê o que a CLI `codexbar`
+# (github.com/steipete/CodexBar) devolve; a CLI vem do tap do autor, que
+# baixa o binário Linux da release do GitHub, e a extensão a procura em
+# <prefixo do Homebrew>/bin mesmo fora do PATH.
+codexbar_cli_tap: steipete/tap
+codexbar_cli_formula: steipete/tap/codexbar
+# A extensão fica para todos os usuários em /usr/local/share (no
+# XDG_DATA_DIRS do GNOME Shell), do zip da release do GitHub: o
+# extensions.gnome.org ainda não tem versão para o GNOME 51. Vazio = a
+# release mais recente (consultada a cada execução); para fixar, uma tag
+# (ex.: v1.0.8).
+codexbar_gnome_version: ""
+codexbar_gnome_repo: InledGroup/codexbar-gnome
+codexbar_gnome_uuid: codexbar@inled.es
+codexbar_gnome_zip: /usr/local/opt/codexbar-gnome/{{ codexbar_gnome_uuid }}.shell-extension.zip
+codexbar_gnome_dir: /usr/local/share/gnome-shell/extensions/{{ codexbar_gnome_uuid }}
+
 # O que as versões antigas da feature yubikey-pcscd instalavam, e que
 # playbooks/system/yubikey.yml agora remove.
 yubikey_pcscd_dropin: /etc/systemd/system/pcscd.service.d/udevadm-settle.conf

@@ -51,6 +51,7 @@ desfaz na próxima execução; senão, desligar só para de gerenciar.
 | Emacs (snap) | `emacs` | adds o snap emacs (classic), AUCTeX, yasnippet, lsp-mode e o tema classic; modifies ~/.config/emacs/init.el (um bloco gerenciado) | system, user | ligada | não |
 | Neovim + LazyVim | `neovim` | adds o Neovim (Homebrew), o starter do LazyVim (se ~/.config/nvim não existir), o extra de LaTeX e o gregorio.nvim | system, user | ligada | não |
 | Zed com Podman | `zed` | adds o Zed (cask zed do Homebrew; remove o zed-linux do tap ublue-os, que não existe mais) e ~/.config/zed/settings.json com use_podman (só se o arquivo ainda não existir) | system, user | ligada | não |
+| Consumo dos agentes de IA no painel (CodexBar) | `codexbar` | adds a CLI codexbar (tap steipete/tap do Homebrew) e a extensão CodexBar do GNOME Shell (release do GitHub, em /usr/local/share/gnome-shell/extensions), ligada para cada usuário; mostra as cotas de Claude, Gemini/Antigravity, Codex e outros com as credenciais que as CLIs deles já guardam | system, user | ligada | sim |
 
 ## Boot e hardware
 

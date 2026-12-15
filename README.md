@@ -60,7 +60,7 @@ fronteira: nada na fase de usuário vira root ou instala software (a exceção
 sistema fala com uma sessão de usuário.
 
 O Homebrew do Dakota pertence ao primeiro usuário (o administrador) e não
-se divide entre contas: as fórmulas (Neovim, rclone, pass-cli) e o
+se divide entre contas: as fórmulas (Neovim, rclone, pass-cli, codexbar) e o
 cask do Zed entram na fase de sistema, rodando como esse administrador, e
 ficam no PATH de todo mundo.
 
