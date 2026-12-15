@@ -212,7 +212,8 @@ keepassxc_distrobox_image: docker.io/library/debian:sid-slim
 keepassxc_distrobox_package: keepassxc-full
 keepassxc_distrobox_bin_dir: "{{ target_home }}/.local/bin"
 # Como achar, abrir e falar com cada instalação. `check` é um teste de
-# shell; `proxy` é o keepassxc-proxy (native messaging) visto do host.
+# shell; `proxy` é o keepassxc-proxy (native messaging) visto do host;
+# `desktop`, o id do .desktop de cada uma (o atalho Super+Shift+/).
 keepassxc_methods:
   flatpak:
     title: Flatpak
@@ -220,6 +221,7 @@ keepassxc_methods:
     exec: /usr/bin/flatpak run --branch=stable --arch=x86_64 --command=keepassxc {{ keepassxc_flatpak_id }}
     proxy: /usr/bin/flatpak run --command=keepassxc-proxy {{ keepassxc_flatpak_id }}
     icon: "{{ keepassxc_flatpak_id }}"
+    desktop: "{{ keepassxc_flatpak_id }}.desktop"
     remove: flatpak uninstall {{ keepassxc_flatpak_id }}
   snap:
     title: snap
@@ -227,6 +229,7 @@ keepassxc_methods:
     exec: /snap/bin/keepassxc
     proxy: /snap/bin/keepassxc.proxy
     icon: keepassxc
+    desktop: keepassxc_keepassxc.desktop
     remove: snap remove {{ keepassxc_snap_name }}
   appimage:
     title: AppImage
@@ -234,6 +237,7 @@ keepassxc_methods:
     exec: "{{ keepassxc_appimage_bin_dir }}/keepassxc"
     proxy: "{{ keepassxc_appimage_bin_dir }}/keepassxc-proxy"
     icon: keepassxc
+    desktop: org.keepassxc.KeePassXC.desktop
     remove: >-
       run0 rm -r {{ keepassxc_appimage_dir }} {{ keepassxc_appimage_desktop }} {{ keepassxc_appimage_icon }}
       {{ keepassxc_appimage_polkit_action }} {{ keepassxc_appimage_bin_dir }}/keepassxc{,-proxy,-cli}
@@ -243,6 +247,7 @@ keepassxc_methods:
     exec: "{{ keepassxc_distrobox_bin_dir }}/keepassxc"
     proxy: "{{ keepassxc_distrobox_bin_dir }}/keepassxc-proxy"
     icon: keepassxc
+    desktop: "{{ keepassxc_distrobox_name }}-org.keepassxc.KeePassXC.desktop"
     remove: >-
       distrobox enter -n {{ keepassxc_distrobox_name }} -- distrobox-export --app keepassxc --delete;
       rm {{ keepassxc_distrobox_bin_dir }}/keepassxc{,-proxy,-cli};
