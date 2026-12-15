@@ -28,7 +28,8 @@ homebrew_prefix: /home/linuxbrew/.linuxbrew
 #   username   login
 #   full_name  nome completo (GECOS, o que o GDM mostra)
 #   groups     grupos extras, ex.: [wheel] para quem administra a máquina
-#   shell      shell de login (padrão: /bin/bash)
+#   shell      shell de login (padrão: o do useradd, fish na imagem
+#              dakota-inspiron-5490; contas já existentes mantêm o seu)
 extra_users: []
 
 # Bitwarden (playbooks/{system,user}/bitwarden.yml) — Flatpak de sistema,

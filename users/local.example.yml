@@ -13,4 +13,4 @@ extra_users:
   - username: msilva
     full_name: "Maria da Silva"
     groups: []          # ex.: [wheel] para quem administra a máquina
-    shell: /bin/bash
+    # shell: /bin/bash  # opcional; sem ele, o padrão do useradd (fish na imagem)

@@ -44,7 +44,10 @@
             comment: "{{ item.full_name }}"
             groups: "{{ item.groups | default([]) }}"
             append: true
-            shell: "{{ item.shell | default('/bin/bash') }}"
+            # Sem shell na entrada, vale o padrão do useradd (/etc/default/useradd:
+            # fish na imagem dakota-inspiron-5490), e uma conta existente
+            # mantém o seu.
+            shell: "{{ item.shell | default(omit) }}"
             state: present
           loop: "{{ extra_users }}"
           loop_control:

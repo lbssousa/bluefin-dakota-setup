@@ -36,7 +36,7 @@ features:
   - id: users
     group: accounts
     title: Contas adicionais
-    effect: adds as contas de extra_users (local.yml do administrador), com definição de senha no primeiro login (accountsservice PasswordMode=1)
+    effect: adds as contas de extra_users (local.yml do administrador), com definição de senha no primeiro login (accountsservice PasswordMode=1) e o shell padrão do useradd
     phases: [system]
     default: true
     revert: false

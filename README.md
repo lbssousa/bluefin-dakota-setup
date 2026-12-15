@@ -150,6 +150,8 @@ o regera). Os playbooks são idempotentes — rodar de novo é seguro.
   `/etc/kanata/kanata.kbd` (não mais o `~/.config/kanata/kanata.kbd` do
   administrador), e liga o serviço. A fórmula do Homebrew e a unidade
   própria de versões anteriores são removidas na primeira execução.
+- As contas de `extra_users` ficam com o shell padrão do `useradd` (fish na
+  imagem dakota-inspiron-5490), a não ser que a entrada defina `shell`.
 - A trava do KeePassXC tranca as bases de **toda** sessão aberta, não só a de
   quem rodou o Ansible.
 - O e-mail do rclone e as contas adicionais saíram do repositório para o

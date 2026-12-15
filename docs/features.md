@@ -10,7 +10,7 @@ desfaz na próxima execução; senão, desligar só para de gerenciar.
 
 | Feature | Tag | Efeito | Fases | Padrão | Reverte |
 |---|---|---|---|---|---|
-| Contas adicionais | `users` | adds as contas de extra_users (local.yml do administrador), com definição de senha no primeiro login (accountsservice PasswordMode=1) | system | ligada | não |
+| Contas adicionais | `users` | adds as contas de extra_users (local.yml do administrador), com definição de senha no primeiro login (accountsservice PasswordMode=1) e o shell padrão do useradd | system | ligada | não |
 
 ## Autenticação e YubiKey
 
