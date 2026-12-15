@@ -148,6 +148,14 @@ features:
     default: true
     revert: true
 
+  - id: dropbox-autostart
+    group: desktop
+    title: Dropbox no login
+    effect: adds ~/.config/autostart/com.dropbox.Client.desktop, se o Flatpak do Dropbox estiver instalado (o do Flathub não cria o próprio autostart, nem pela opção "Iniciar o Dropbox ao ligar o computador")
+    phases: [user]
+    default: true
+    revert: true
+
   - id: bash-completion
     group: shell
     title: Readline estilo Fish

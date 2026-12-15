@@ -295,6 +295,11 @@ keepassxc_firefox_host_manifest: "{{ target_home }}/.mozilla/native-messaging-ho
 keepassxc_proxy_host_wrapper: "{{ target_xdg_data_home }}/bluefin-dakota-setup/keepassxc-proxy-host"
 keepassxc_autostart_desktop: "{{ target_xdg_config_home }}/autostart/{{ keepassxc_flatpak_id }}.desktop"
 
+# Dropbox no login (playbooks/user/dropbox.yml): o Flatpak do Flathub não
+# cria o próprio autostart (veja o cabeçalho da play).
+dropbox_flatpak_id: com.dropbox.Client
+dropbox_autostart_desktop: "{{ target_xdg_config_home }}/autostart/{{ dropbox_flatpak_id }}.desktop"
+
 # Web apps do Firefox (playbooks/{system,user}/firefox-webapps.yml): Taskbar
 # Tabs ("Adicionar aba à barra de tarefas") do Firefox Flatpak, cada uma com
 # janela, ícone e lançador próprios. A fase de sistema liga as Taskbar Tabs

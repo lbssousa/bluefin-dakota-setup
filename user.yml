@@ -32,6 +32,9 @@
 - name: Web apps do Firefox (Taskbar Tabs)
   ansible.builtin.import_playbook: playbooks/user/firefox-webapps.yml
 
+- name: Dropbox no login
+  ansible.builtin.import_playbook: playbooks/user/dropbox.yml
+
 - name: "Bash: Readline estilo Fish, ble.sh"
   ansible.builtin.import_playbook: playbooks/user/bash.yml
 

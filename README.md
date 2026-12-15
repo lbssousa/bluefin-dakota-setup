@@ -162,7 +162,7 @@ o regera). Os playbooks são idempotentes — rodar de novo é seguro.
   as fases e, nas features com **revert**, a reversão ao desligar (Caps Lock,
   contenção de workers do GDM, trava do KeePassXC, KeePassXC-Browser e
   autostart, Proton Pass, ssh-askpass, atalhos no estilo Omarchy, web apps
-  do Firefox, libfprint, pcscd).
+  do Firefox, autostart do Dropbox, libfprint, pcscd).
 - O libfprint goodix538d não é mais compilado aqui: vem nas imagens do
   Dakota. A play `libfprint` só remove o que instalações antigas deixaram em
   `/usr/local`.

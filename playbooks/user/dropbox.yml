@@ -1,0 +1,70 @@
+---
+# Dropbox no login, para cada pessoa que tem o Flatpak com.dropbox.Client
+# (do Flathub; este repositório não o instala). Sem ele, avisa e pula.
+#
+# O Flatpak não abre sozinho no login: o .desktop dele chama o
+# dropbox-launcher, que executa o dropboxd direto e nunca passa pelo script
+# `dropbox`, o único que grava ~/.config/autostart/dropbox.desktop. Por isso
+# a opção "Iniciar o Dropbox ao ligar o computador" não tem efeito, e nem
+# `dropbox autostart y` funciona: ele copia /app/share/applications/
+# dropbox.desktop, que no Flatpak se chama com.dropbox.Client.desktop. O app
+# também não pede autostart ao portal Background.
+#
+# Desligada (revert), remove o .desktop.
+#
+# Uso: just apply dropbox-autostart
+- name: Dropbox no login
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: [dropbox-autostart]
+
+  vars:
+    feature_on: "{{ features['dropbox-autostart'] | default(true) }}"
+
+  tasks:
+    - name: Verificar se o Flatpak do Dropbox está instalado
+      ansible.builtin.command: flatpak info {{ dropbox_flatpak_id }}
+      register: dropbox_flatpak_check
+      changed_when: false
+      check_mode: false
+      failed_when: false
+      when: feature_on | bool
+
+    - name: Avisar que o Dropbox não foi encontrado
+      ansible.builtin.debug:
+        msg: >-
+          PULADO: o Flatpak {{ dropbox_flatpak_id }} não está instalado
+          (flatpak install flathub {{ dropbox_flatpak_id }}).
+      when: feature_on | bool and dropbox_flatpak_check.rc != 0
+
+    - name: Autostart do Dropbox
+      when: feature_on | bool and dropbox_flatpak_check.rc == 0
+      block:
+        - name: Garantir ~/.config/autostart
+          ansible.builtin.file:
+            path: "{{ dropbox_autostart_desktop | dirname }}"
+            state: directory
+            mode: "0755"
+
+        - name: Instalar o .desktop de autostart
+          ansible.builtin.copy:
+            dest: "{{ dropbox_autostart_desktop }}"
+            mode: "0644"
+            content: |
+              [Desktop Entry]
+              Type=Application
+              Name=Dropbox
+              Comment=Sincronização de arquivos
+              Icon={{ dropbox_flatpak_id }}
+              Exec=/usr/bin/flatpak run --command=dropbox-launcher {{ dropbox_flatpak_id }}
+              Terminal=false
+              StartupNotify=false
+              X-GNOME-Autostart-enabled=true
+              # Gerenciado pelo bluefin-dakota-setup (feature dropbox-autostart)
+
+    - name: Remover o autostart do Dropbox
+      ansible.builtin.file:
+        path: "{{ dropbox_autostart_desktop }}"
+        state: absent
+      when: not feature_on | bool
