@@ -150,6 +150,13 @@ o regera). Os playbooks são idempotentes — rodar de novo é seguro.
   `/etc/kanata/kanata.kbd` (não mais o `~/.config/kanata/kanata.kbd` do
   administrador), e liga o serviço. A fórmula do Homebrew e a unidade
   própria de versões anteriores são removidas na primeira execução.
+- O KeePassXC-Browser no Firefox Flatpak usa o `xdg-native-messaging-proxy`
+  que o Dakota traz: vale o manifesto do host, em
+  `~/.mozilla/native-messaging-hosts` (o do próprio KeePassXC, se você marcou
+  o Firefox em Integração com navegador; senão, um da feature). A ponte de
+  antes, dentro do sandbox, sai do Firefox na próxima execução, com o
+  talk-name `org.freedesktop.Flatpak`; os navegadores da família Chromium
+  continuam com ela.
 - As contas de `extra_users` ficam com o shell padrão do `useradd` (fish na
   imagem dakota-inspiron-5490), a não ser que a entrada defina `shell`.
 - A trava do KeePassXC tranca as bases de **toda** sessão aberta, não só a de

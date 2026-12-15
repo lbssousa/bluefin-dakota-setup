@@ -102,7 +102,7 @@ features:
   - id: keepassxc-browser
     group: passwords
     title: KeePassXC-Browser nos navegadores Flatpak
-    effect: adds o manifesto de native messaging e um wrapper flatpak-spawn (para o keepassxc-proxy da instalação encontrada) em cada navegador Flatpak instalado; modifies o override do navegador (talk-name org.freedesktop.Flatpak)
+    effect: adds no Firefox, que chega ao host pelo xdg-native-messaging-proxy do Dakota, o manifesto de native messaging do host (se o KeePassXC não tiver gravado o dele) e um wrapper para o keepassxc-proxy da instalação encontrada; nos da família Chromium, o manifesto e um wrapper flatpak-spawn dentro do sandbox; modifies o override dos da família Chromium (talk-name org.freedesktop.Flatpak, retirado do Firefox)
     phases: [user]
     default: true
     revert: true

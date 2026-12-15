@@ -1,11 +1,18 @@
 #!/bin/sh
-# keepassxc-proxy-host — wrapper instalado DENTRO do diretório de dados de
-# cada navegador Flatpak (~/.var/app/<id>/data/keepassxc-proxy-host) pelo
-# bluefin-dakota-setup (feature keepassxc-browser).
-#
-# O navegador Flatpak não enxerga o host: o wrapper usa flatpak-spawn --host
-# para rodar lá o keepassxc-proxy do KeePassXC instalado (aqui, o
-# {{ keepassxc_methods[keepassxc_found].title }}) — a ponte de native
+# keepassxc-proxy-host — wrapper do bluefin-dakota-setup (feature
+# keepassxc-browser) para o keepassxc-proxy do KeePassXC instalado (aqui, o
+# {{ keepassxc_methods[keepassxc_found].title }}), a ponte de native
 # messaging que a extensão KeePassXC-Browser precisa para falar com o
 # KeePassXC. Regerado a cada execução, se o método mudar.
+{% if keepassxc_proxy_host_spawn | bool %}
+#
+# Instalado DENTRO do diretório de dados de um navegador Flatpak da família
+# Chromium (~/.var/app/<id>/data/keepassxc-proxy-host): o navegador não
+# enxerga o host, então flatpak-spawn --host roda o proxy lá.
 exec flatpak-spawn --host {{ keepassxc_methods[keepassxc_found].proxy }} "$@"
+{% else %}
+#
+# Roda no host: o Firefox Flatpak o alcança pelo xdg-native-messaging-proxy,
+# e o "path" de um manifesto só aceita um executável, sem argumentos.
+exec {{ keepassxc_methods[keepassxc_found].proxy }} "$@"
+{% endif %}

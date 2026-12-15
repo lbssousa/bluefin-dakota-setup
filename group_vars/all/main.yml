@@ -233,10 +233,16 @@ keepassxc_yubikey_lock_script_dest: /var/usrlocal/bin/keepassxc-yubikey-lock.sh
 keepassxc_yubikey_lock_udev_rule_dest: /etc/udev/rules.d/70-keepassxc-yubikey-lock.rules
 
 # KeePassXC-Browser nos navegadores Flatpak (playbooks/user/keepassxc.yml).
-# Cada Flatpak só enxerga o próprio diretório de dados (~/.var/app/<id>/),
-# então o manifesto e o wrapper ficam DENTRO do diretório de cada
-# navegador, e o wrapper usa flatpak-spawn --host para rodar no host o
-# keepassxc-proxy da instalação encontrada (keepassxc_methods[].proxy).
+# Firefox (kind firefox): o Dakota traz o xdg-native-messaging-proxy e o
+# liga no Firefox Flatpak, que então lê o manifesto do host, em
+# ~/.mozilla/native-messaging-hosts — o do próprio KeePassXC, quando ele
+# grava um (Integração com navegador > Firefox), ou o da feature, que aponta
+# para um wrapper no host que roda o keepassxc-proxy da instalação
+# encontrada (keepassxc_methods[].proxy).
+# Chromium e derivados: cada Flatpak só enxerga o próprio diretório de dados
+# (~/.var/app/<id>/), então o manifesto e o wrapper ficam DENTRO do
+# diretório de cada navegador, e o wrapper usa flatpak-spawn --host para
+# rodar no host o keepassxc-proxy da instalação encontrada.
 keepassxc_browser_extension_firefox_id: keepassxc-browser@keepassxc.org
 keepassxc_browser_extension_chrome_id: oboonakemofpalcgghocfoadofidjkkk
 keepassxc_native_messaging_manifest_name: org.keepassxc.keepassxc_browser.json
@@ -255,6 +261,8 @@ keepassxc_native_messaging_targets:
   - flatpak_id: com.microsoft.Edge
     kind: chromium
     vendor_dir: microsoft-edge
+keepassxc_firefox_host_manifest: "{{ target_home }}/.mozilla/native-messaging-hosts/{{ keepassxc_native_messaging_manifest_name }}"
+keepassxc_proxy_host_wrapper: "{{ target_xdg_data_home }}/bluefin-dakota-setup/keepassxc-proxy-host"
 keepassxc_autostart_desktop: "{{ target_xdg_config_home }}/autostart/{{ keepassxc_flatpak_id }}.desktop"
 
 # libfprint goodix538d (playbooks/system/libfprint.yml) — o fork compilado

@@ -11,16 +11,19 @@
 #                        (playbooks/system/keepassxc.yml). Atualizar:
 #                        `distrobox upgrade keepassxc`. Desligada, só para
 #                        de ser gerenciada.
-#   keepassxc-browser    ponte de native messaging entre o Flatpak do
-#                        KeePassXC e os navegadores Flatpak, para a extensão
-#                        KeePassXC-Browser. Cada Flatpak só enxerga o próprio
-#                        ~/.var/app/<id>, então o manifesto e um wrapper
-#                        (keepassxc-proxy-host, flatpak-spawn --host para o
-#                        keepassxc-proxy da instalação encontrada)
-#                        ficam DENTRO do diretório de cada navegador
-#                        instalado, que ganha o talk-name
+#   keepassxc-browser    ponte de native messaging entre o KeePassXC e os
+#                        navegadores Flatpak, para a extensão
+#                        KeePassXC-Browser. O Firefox chega ao host pelo
+#                        xdg-native-messaging-proxy do Dakota: vale o
+#                        manifesto de ~/.mozilla/native-messaging-hosts,
+#                        o do KeePassXC ou, sem ele, um da feature, com um
+#                        wrapper no host para o keepassxc-proxy da
+#                        instalação encontrada. Os da família Chromium só
+#                        enxergam o próprio ~/.var/app/<id>: o manifesto e
+#                        um wrapper flatpak-spawn --host ficam lá dentro, e
+#                        o navegador ganha o talk-name
 #                        org.freedesktop.Flatpak. Desligada (revert),
-#                        remove os três.
+#                        remove o que a feature pôs.
 #   keepassxc-autostart  o KeePassXC aberto no login: o Flatpak não cria o
 #                        ~/.config/autostart sozinho ("Iniciar com o
 #                        sistema" depende do portal Background). Desligada
@@ -129,6 +132,9 @@
 
   vars:
     feature_on: "{{ features['keepassxc-browser'] | default(true) }}"
+    bridge_on: "{{ feature_on | bool and keepassxc_found != '' }}"
+    ff_manifest: "{{ keepassxc_firefox_host_manifest }}"
+    ff_wrapper: "{{ keepassxc_proxy_host_wrapper }}"
 
   tasks:
     - ansible.builtin.import_tasks: tasks/keepassxc-detect.yml
@@ -145,11 +151,100 @@
       ansible.builtin.command: flatpak info {{ item.flatpak_id }}
       register: keepassxc_browsers
       changed_when: false
+      check_mode: false
       failed_when: false
       loop: "{{ keepassxc_native_messaging_targets }}"
       loop_control:
         label: "{{ item.flatpak_id }}"
 
+    - name: Ler os overrides do navegador
+      ansible.builtin.command: flatpak override --user --show {{ item.item.flatpak_id }}
+      register: keepassxc_overrides
+      changed_when: false
+      check_mode: false
+      loop: "{{ keepassxc_browsers.results }}"
+      loop_control:
+        label: "{{ item.item.flatpak_id }}"
+      when: item.rc == 0
+
+    # ── Firefox: pelo xdg-native-messaging-proxy do host ──────────────────
+    #
+    # O Dakota traz o proxy e liga, no Firefox Flatpak, a preferência que o
+    # usa: o Firefox lê o manifesto do host, como um Firefox comum. O próprio
+    # KeePassXC grava um quando a caixa do Firefox está marcada em
+    # Configurações > Integração com navegador; esse fica como está (serve
+    # ao Flatpak e ao AppImage). Sem ele, a feature grava o seu, apontando
+    # para um wrapper no host que roda o keepassxc-proxy da instalação
+    # encontrada (serve aos quatro métodos).
+    - name: Firefox pelo proxy do host
+      when: >-
+        keepassxc_browsers.results
+        | selectattr('rc', 'equalto', 0)
+        | selectattr('item.kind', 'equalto', 'firefox') | list | length > 0
+      block:
+        - name: Ler o manifesto de native messaging do host
+          ansible.builtin.slurp:
+            src: "{{ ff_manifest }}"
+          register: keepassxc_ff_manifest_read
+          failed_when: false
+          check_mode: false
+
+        - name: Ver de quem é o manifesto do host
+          ansible.builtin.set_fact:
+            keepassxc_ff_manifest_owner: >-
+              {{ 'none' if keepassxc_ff_manifest_read.content is not defined
+                 else ('ours' if (keepassxc_ff_manifest_read.content | b64decode | from_json).path | default('') == ff_wrapper
+                 else 'keepassxc') }}
+
+        - name: Manter o manifesto que o KeePassXC gravou
+          ansible.builtin.debug:
+            msg: >-
+              {{ ff_manifest }} foi gravado pelo próprio KeePassXC (Integração
+              com navegador > Firefox) e fica como está.
+          when: feature_on | bool and keepassxc_ff_manifest_owner == 'keepassxc'
+
+        - name: Ponte do host para o Firefox
+          when: bridge_on | bool and keepassxc_ff_manifest_owner != 'keepassxc'
+          block:
+            - name: Garantir os diretórios do wrapper e do manifesto
+              ansible.builtin.file:
+                path: "{{ item }}"
+                state: directory
+                mode: "0755"
+              loop:
+                - "{{ ff_wrapper | dirname }}"
+                - "{{ ff_manifest | dirname }}"
+
+            - name: Instalar o wrapper do host (keepassxc-proxy-host)
+              ansible.builtin.template:
+                src: keepassxc-proxy-host.sh.j2
+                dest: "{{ ff_wrapper }}"
+                mode: "0755"
+              vars:
+                keepassxc_proxy_host_spawn: false
+
+            - name: Instalar o manifesto de native messaging do host
+              ansible.builtin.template:
+                src: org.keepassxc.keepassxc_browser.json.j2
+                dest: "{{ ff_manifest }}"
+                mode: "0644"
+              vars:
+                keepassxc_proxy_host_dest: "{{ ff_wrapper }}"
+                keepassxc_browser_kind: firefox
+
+        - name: Remover a ponte do host (desligada, ou o KeePassXC gravou a dele)
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: absent
+          loop: "{{ [ff_wrapper] + ([ff_manifest] if keepassxc_ff_manifest_owner == 'ours' else []) }}"
+          when: not feature_on | bool or keepassxc_ff_manifest_owner == 'keepassxc'
+
+    # ── Chromium e derivados: ponte dentro do sandbox ─────────────────────
+    #
+    # Cada Flatpak só enxerga o próprio ~/.var/app/<id>: o manifesto e um
+    # wrapper flatpak-spawn --host ficam lá dentro, e o navegador ganha o
+    # talk-name org.freedesktop.Flatpak. Com o Firefox, versões anteriores
+    # usavam esta ponte também; ela sai dele sempre, com o talk-name.
     # Um block não aceita loop: as tasks abaixo repetem loop/when/vars.
     - name: Garantir o diretório de dados do navegador
       ansible.builtin.file:
@@ -159,7 +254,7 @@
       loop: "{{ keepassxc_browsers.results }}"
       loop_control:
         label: "{{ item.item.flatpak_id }}"
-      when: feature_on | bool and keepassxc_found != '' and item.rc == 0
+      when: bridge_on | bool and item.rc == 0 and item.item.kind != 'firefox'
       vars:
         keepassxc_proxy_host_dest: "{{ target_home }}/.var/app/{{ item.item.flatpak_id }}/data/keepassxc-proxy-host"
 
@@ -171,9 +266,10 @@
       loop: "{{ keepassxc_browsers.results }}"
       loop_control:
         label: "{{ item.item.flatpak_id }}"
-      when: feature_on | bool and keepassxc_found != '' and item.rc == 0
+      when: bridge_on | bool and item.rc == 0 and item.item.kind != 'firefox'
       vars:
         keepassxc_proxy_host_dest: "{{ target_home }}/.var/app/{{ item.item.flatpak_id }}/data/keepassxc-proxy-host"
+        keepassxc_proxy_host_spawn: true
 
     - name: Garantir o diretório de native messaging hosts do navegador
       ansible.builtin.file:
@@ -183,12 +279,11 @@
       loop: "{{ keepassxc_browsers.results }}"
       loop_control:
         label: "{{ item.item.flatpak_id }}"
-      when: feature_on | bool and keepassxc_found != '' and item.rc == 0
+      when: bridge_on | bool and item.rc == 0 and item.item.kind != 'firefox'
       vars:
         keepassxc_native_messaging_dir: >-
-          {{ target_home }}/.var/app/{{ item.item.flatpak_id }}/{{
-          '.mozilla/native-messaging-hosts' if item.item.kind == 'firefox'
-          else 'config/' + item.item.vendor_dir + '/NativeMessagingHosts' }}
+          {{ target_home }}/.var/app/{{ item.item.flatpak_id }}/config/{{
+          item.item.vendor_dir | default('') }}/NativeMessagingHosts
 
     - name: Instalar o manifesto de native messaging
       ansible.builtin.template:
@@ -198,24 +293,14 @@
       loop: "{{ keepassxc_browsers.results }}"
       loop_control:
         label: "{{ item.item.flatpak_id }}"
-      when: feature_on | bool and keepassxc_found != '' and item.rc == 0
+      when: bridge_on | bool and item.rc == 0 and item.item.kind != 'firefox'
       vars:
         keepassxc_proxy_host_dest: "{{ target_home }}/.var/app/{{ item.item.flatpak_id }}/data/keepassxc-proxy-host"
         keepassxc_native_messaging_dir: >-
-          {{ target_home }}/.var/app/{{ item.item.flatpak_id }}/{{
-          '.mozilla/native-messaging-hosts' if item.item.kind == 'firefox'
-          else 'config/' + item.item.vendor_dir + '/NativeMessagingHosts' }}
+          {{ target_home }}/.var/app/{{ item.item.flatpak_id }}/config/{{
+          item.item.vendor_dir | default('') }}/NativeMessagingHosts
         # Dentro do template, "item" seria o resultado do precheck.
         keepassxc_browser_kind: "{{ item.item.kind }}"
-
-    - name: Ler os overrides do navegador
-      ansible.builtin.command: flatpak override --user --show {{ item.item.flatpak_id }}
-      register: keepassxc_overrides
-      changed_when: false
-      loop: "{{ keepassxc_browsers.results }}"
-      loop_control:
-        label: "{{ item.item.flatpak_id }}"
-      when: item.rc == 0
 
     - name: Conceder o talk-name org.freedesktop.Flatpak (flatpak-spawn --host)
       ansible.builtin.command: >-
@@ -224,27 +309,28 @@
       loop_control:
         label: "{{ item.item.item.flatpak_id }}"
       when: >-
-        feature_on | bool and keepassxc_found != '' and item is not skipped and
+        bridge_on | bool and item is not skipped and
+        item.item.item.kind != 'firefox' and
         'org.freedesktop.Flatpak=talk' not in item.stdout
       changed_when: true
 
-    - name: Remover o wrapper
+    - name: Remover o wrapper de dentro do sandbox
       ansible.builtin.file:
         path: "{{ target_home }}/.var/app/{{ item.item.flatpak_id }}/data/keepassxc-proxy-host"
         state: absent
       loop: "{{ keepassxc_browsers.results }}"
       loop_control:
         label: "{{ item.item.flatpak_id }}"
-      when: not feature_on | bool and item.rc == 0
+      when: item.rc == 0 and (not feature_on | bool or item.item.kind == 'firefox')
 
-    - name: Remover o manifesto
+    - name: Remover o manifesto de dentro do sandbox
       ansible.builtin.file:
         path: "{{ keepassxc_native_messaging_dir }}/{{ keepassxc_native_messaging_manifest_name }}"
         state: absent
       loop: "{{ keepassxc_browsers.results }}"
       loop_control:
         label: "{{ item.item.flatpak_id }}"
-      when: not feature_on | bool and item.rc == 0
+      when: item.rc == 0 and (not feature_on | bool or item.item.kind == 'firefox')
       vars:
         keepassxc_native_messaging_dir: >-
           {{ target_home }}/.var/app/{{ item.item.flatpak_id }}/{{
@@ -258,7 +344,8 @@
       loop_control:
         label: "{{ item.item.item.flatpak_id }}"
       when: >-
-        not feature_on | bool and item is not skipped and
+        item is not skipped and
+        (not feature_on | bool or item.item.item.kind == 'firefox') and
         'org.freedesktop.Flatpak=talk' in item.stdout
       changed_when: true
 
