@@ -6,8 +6,16 @@
 # /app/etc/firefox. Ainda dá para mudá-la em about:config. Vale a partir da
 # próxima vez que o Firefox abrir.
 #
+# No Bluefin, a extensão é um link para /usr/share/ublue-os/firefox-systemconfig
+# (só leitura), que o /usr/lib/tmpfiles.d/firefox-flatpak-systemconfig.conf
+# recria (L+) a cada boot. Um arquivo de mesmo nome em /etc/tmpfiles.d o
+# substitui: a cada boot, a extensão vira um diretório de verdade com a cópia
+# do conteúdo atual do Bluefin (R + C+, que acompanha as atualizações da
+# imagem) mais a nossa preferência (f+).
+#
 # Os web apps em si são de cada usuário (playbooks/user/firefox-webapps.yml).
-# Desligada (revert), o arquivo da preferência sai.
+# Desligada (revert), o override sai e o tmpfiles do Bluefin volta a valer (o
+# link é recriado na hora); sem ele, só o arquivo da preferência sai.
 #
 # Uso: just apply firefox-webapps
 - name: Web apps do Firefox — Taskbar Tabs ligadas no Firefox Flatpak
@@ -32,40 +40,78 @@
         msg: "PULADO: o Flatpak {{ firefox_flatpak_id }} não está instalado."
       when: feature_on | bool and firefox_ref.rc != 0
 
+    - name: Ver o systemconfig do Bluefin e o tmpfiles.d que o liga
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ firefox_systemconfig_vendor_dir }}"
+        - "{{ firefox_systemconfig_vendor_tmpfiles }}"
+      register: firefox_vendor_stat
+
     - name: Preferência das Taskbar Tabs
       when: firefox_ref.rc == 0
       vars:
         # app/org.mozilla.firefox/x86_64/stable
         firefox_ref_parts: "{{ firefox_ref.stdout_lines[0].split('/') }}"
-        firefox_pref_dir: "{{ firefox_systemconfig_dir }}/{{ firefox_ref_parts[2] }}/{{ firefox_ref_parts[3] }}/defaults/pref"
+        firefox_ext_dir: "{{ firefox_systemconfig_dir }}/{{ firefox_ref_parts[2] }}/{{ firefox_ref_parts[3] }}"
+        firefox_pref_path: "{{ firefox_ext_dir }}/defaults/pref/{{ firefox_taskbar_tabs_pref_file }}"
+        firefox_vendor_dir_exists: "{{ firefox_vendor_stat.results[0].stat.isdir | default(false) }}"
+        firefox_vendor_tmpfiles_exists: "{{ firefox_vendor_stat.results[1].stat.exists }}"
       block:
-        - name: Criar o defaults/pref da extensão systemconfig
-          ansible.builtin.file:
-            path: "{{ firefox_pref_dir }}"
-            state: directory
-            owner: root
-            group: root
-            mode: "0755"
-          become: true
-          when: feature_on | bool
-
-        - name: Ligar as Taskbar Tabs por padrão
+        - name: Substituir o tmpfiles.d do systemconfig
           ansible.builtin.copy:
             content: |
-              // Gerenciado pelo bluefin-dakota-setup (feature firefox-webapps).
-              // Taskbar Tabs: estáveis, mas desligadas por padrão no Linux;
-              // ainda dá para mudar em about:config.
-              pref("browser.taskbarTabs.enabled", true);
-            dest: "{{ firefox_pref_dir }}/{{ firefox_taskbar_tabs_pref_file }}"
+              # Gerenciado pelo bluefin-dakota-setup (feature firefox-webapps).
+              # Substitui {{ firefox_systemconfig_vendor_tmpfiles }}: a extensão
+              # systemconfig do Firefox Flatpak vira um diretório de verdade,
+              # refeito a cada boot.
+              # O glob põe a remoção na fase de remoção, antes das criações.
+              R {{ firefox_ext_dir[:-1] }}[{{ firefox_ext_dir[-1] }}]
+              {% if firefox_vendor_dir_exists | bool %}
+              C+ {{ firefox_ext_dir }} - - - - {{ firefox_systemconfig_vendor_dir }}
+              {% endif %}
+              f+ {{ firefox_pref_path }} 0644 root root - // Gerenciado pelo bluefin-dakota-setup (feature firefox-webapps).\n// Taskbar Tabs: estáveis, mas desligadas por padrão no Linux;\n// ainda dá para mudar em about:config.\npref("browser.taskbarTabs.enabled", true);\n
+            dest: "{{ firefox_systemconfig_tmpfiles }}"
             owner: root
             group: root
             mode: "0644"
           become: true
+          register: firefox_tmpfiles_override
           when: feature_on | bool
 
-        - name: Remover a preferência (feature desligada)
+        - name: Ver se a preferência já está na extensão
+          ansible.builtin.stat:
+            path: "{{ firefox_pref_path }}"
+          register: firefox_pref_stat
+          when: feature_on | bool
+
+        - name: Aplicar o tmpfiles.d agora
+          ansible.builtin.command: systemd-tmpfiles --create --remove {{ firefox_systemconfig_tmpfiles }}
+          become: true
+          changed_when: true
+          when: >-
+            feature_on | bool and
+            (firefox_tmpfiles_override is changed or not firefox_pref_stat.stat.exists)
+
+        - name: Remover o override do tmpfiles.d (feature desligada)
           ansible.builtin.file:
-            path: "{{ firefox_pref_dir }}/{{ firefox_taskbar_tabs_pref_file }}"
+            path: "{{ firefox_systemconfig_tmpfiles }}"
             state: absent
           become: true
+          register: firefox_tmpfiles_removed
           when: not feature_on | bool
+
+        - name: Devolver a extensão ao tmpfiles.d do Bluefin
+          ansible.builtin.command: systemd-tmpfiles --create {{ firefox_systemconfig_vendor_tmpfiles }}
+          become: true
+          changed_when: true
+          when: >-
+            not feature_on | bool and firefox_vendor_tmpfiles_exists | bool and
+            firefox_tmpfiles_removed is changed
+
+        - name: Remover a preferência (feature desligada, sem o tmpfiles.d do Bluefin)
+          ansible.builtin.file:
+            path: "{{ firefox_pref_path }}"
+            state: absent
+          become: true
+          when: not feature_on | bool and not firefox_vendor_tmpfiles_exists | bool

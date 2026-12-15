@@ -317,10 +317,14 @@ dropbox_autostart_desktop: "{{ target_xdg_config_home }}/autostart/{{ dropbox_fl
 # Tabs ("Adicionar aba à barra de tarefas") do Firefox Flatpak, cada uma com
 # janela, ícone e lançador próprios. A fase de sistema liga as Taskbar Tabs
 # (desligadas por padrão no Linux) como padrão do Firefox, pela extensão
-# systemconfig do Flatpak (/app/etc/firefox no sandbox); a de usuário grava
+# systemconfig do Flatpak (/app/etc/firefox no sandbox), substituindo o
+# tmpfiles.d do Bluefin que a liga ao /usr só de leitura; a de usuário grava
 # o registro no perfil e os lançadores (files/firefox-webapps.py).
 firefox_flatpak_id: org.mozilla.firefox
 firefox_systemconfig_dir: /var/lib/flatpak/extension/{{ firefox_flatpak_id }}.systemconfig
+firefox_systemconfig_vendor_dir: /usr/share/ublue-os/firefox-systemconfig
+firefox_systemconfig_vendor_tmpfiles: /usr/lib/tmpfiles.d/firefox-flatpak-systemconfig.conf
+firefox_systemconfig_tmpfiles: /etc/tmpfiles.d/firefox-flatpak-systemconfig.conf
 firefox_taskbar_tabs_pref_file: bluefin-dakota-setup-taskbar-tabs.js
 # Perfis do Firefox Flatpak: o layout XDG (Firefox 147+) e o antigo.
 firefox_profiles_dirs:

@@ -143,7 +143,7 @@ features:
   - id: firefox-webapps
     group: desktop
     title: Web apps do Firefox (Taskbar Tabs)
-    effect: adds YouTube, WhatsApp, Teams, Google Maps, Photos e Messages (firefox_webapps, por usuário em users/<login>.yml) como Taskbar Tabs do Firefox Flatpak, cada um com janela, ícone e lançador próprios e no seu container; modifies o registro de Taskbar Tabs do perfil padrão (só com o Firefox fechado) e, na fase de sistema, liga browser.taskbarTabs.enabled como padrão do Firefox Flatpak (extensão systemconfig)
+    effect: adds YouTube, WhatsApp, Teams, Google Maps, Photos e Messages (firefox_webapps, por usuário em users/<login>.yml) como Taskbar Tabs do Firefox Flatpak, cada um com janela, ícone e lançador próprios e no seu container; modifies o registro de Taskbar Tabs do perfil padrão (só com o Firefox fechado) e, na fase de sistema, liga browser.taskbarTabs.enabled como padrão do Firefox Flatpak (extensão systemconfig; substitui o tmpfiles.d do Bluefin que a liga ao /usr, em /etc/tmpfiles.d/firefox-flatpak-systemconfig.conf)
     phases: [system, user]
     default: true
     revert: true
