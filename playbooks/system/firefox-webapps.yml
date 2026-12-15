@@ -1,0 +1,71 @@
+---
+# Web apps do Firefox, parte do sistema: liga as Taskbar Tabs
+# (browser.taskbarTabs.enabled, desligada por padrão no Linux; sem ela o
+# Firefox ignora o -taskbar-tab dos lançadores) como preferência padrão do
+# Firefox Flatpak, pela extensão systemconfig, que o sandbox monta em
+# /app/etc/firefox. Ainda dá para mudá-la em about:config. Vale a partir da
+# próxima vez que o Firefox abrir.
+#
+# Os web apps em si são de cada usuário (playbooks/user/firefox-webapps.yml).
+# Desligada (revert), o arquivo da preferência sai.
+#
+# Uso: just apply firefox-webapps
+- name: Web apps do Firefox — Taskbar Tabs ligadas no Firefox Flatpak
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: [firefox-webapps]
+
+  vars:
+    feature_on: "{{ features['firefox-webapps'] | default(true) }}"
+
+  tasks:
+    - name: Ver o ref do Firefox Flatpak (arquitetura e branch)
+      ansible.builtin.command: flatpak info --show-ref {{ firefox_flatpak_id }}
+      register: firefox_ref
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Avisar e pular sem o Firefox Flatpak
+      ansible.builtin.debug:
+        msg: "PULADO: o Flatpak {{ firefox_flatpak_id }} não está instalado."
+      when: feature_on | bool and firefox_ref.rc != 0
+
+    - name: Preferência das Taskbar Tabs
+      when: firefox_ref.rc == 0
+      vars:
+        # app/org.mozilla.firefox/x86_64/stable
+        firefox_ref_parts: "{{ firefox_ref.stdout_lines[0].split('/') }}"
+        firefox_pref_dir: "{{ firefox_systemconfig_dir }}/{{ firefox_ref_parts[2] }}/{{ firefox_ref_parts[3] }}/defaults/pref"
+      block:
+        - name: Criar o defaults/pref da extensão systemconfig
+          ansible.builtin.file:
+            path: "{{ firefox_pref_dir }}"
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+          become: true
+          when: feature_on | bool
+
+        - name: Ligar as Taskbar Tabs por padrão
+          ansible.builtin.copy:
+            content: |
+              // Gerenciado pelo bluefin-dakota-setup (feature firefox-webapps).
+              // Taskbar Tabs: estáveis, mas desligadas por padrão no Linux;
+              // ainda dá para mudar em about:config.
+              pref("browser.taskbarTabs.enabled", true);
+            dest: "{{ firefox_pref_dir }}/{{ firefox_taskbar_tabs_pref_file }}"
+            owner: root
+            group: root
+            mode: "0644"
+          become: true
+          when: feature_on | bool
+
+        - name: Remover a preferência (feature desligada)
+          ansible.builtin.file:
+            path: "{{ firefox_pref_dir }}/{{ firefox_taskbar_tabs_pref_file }}"
+            state: absent
+          become: true
+          when: not feature_on | bool

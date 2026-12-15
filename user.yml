@@ -29,6 +29,9 @@
 - name: Atalhos no estilo Omarchy (opt-in)
   ansible.builtin.import_playbook: playbooks/user/omarchy-keybindings.yml
 
+- name: Web apps do Firefox (Taskbar Tabs)
+  ansible.builtin.import_playbook: playbooks/user/firefox-webapps.yml
+
 - name: "Bash: Readline estilo Fish, ble.sh"
   ansible.builtin.import_playbook: playbooks/user/bash.yml
 

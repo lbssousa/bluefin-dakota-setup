@@ -48,6 +48,27 @@ Trocar de método não remove a instalação anterior: a execução avisa e most
 o comando para removê-la. Cada método guarda as configurações do KeePassXC
 num lugar diferente (as bases `.kdbx` ficam onde estão).
 
+## Web apps do Firefox
+
+A feature `firefox-webapps` recria os web apps do Omarchy (YouTube,
+WhatsApp, Microsoft Teams, Google Maps, Google Photos e Google Messages)
+como **Taskbar Tabs** do Firefox Flatpak: cada site com janela, ícone e
+lançador próprios, aberto no container que a extensão do site usa
+(Google, Facebook, Microsoft). Como no
+[omarchy-setup](https://github.com/lbssousa/omarchy-setup) e no
+[nix-config-noctalia](https://github.com/lbssousa/nix-config-noctalia), o
+registro vai direto para o perfil padrão (sem o diálogo do portal para cada
+site), e as Taskbar Tabs, desligadas por padrão no Linux, são ligadas pela
+fase de sistema. A lista fica em `firefox_webapps`
+([group_vars/all/main.yml](group_vars/all/main.yml)) e cada pessoa pode
+trocá-la no seu `users/<login>.yml`.
+
+O Firefox precisa estar **fechado** para o registro ser gravado (ele o
+guarda em memória): a execução pede para fechá-lo e, se ele continuar
+aberto, deixa o registro para a próxima vez. Os containers são criados
+pelas extensões na primeira vez que o Firefox abre; até lá o web app abre
+sem container, e a próxima execução corrige.
+
 ## Duas fases
 
 Cada automação se divide numa **fase de sistema** (`/etc`, PAM, udev,
@@ -140,8 +161,8 @@ o regera). Os playbooks são idempotentes — rodar de novo é seguro.
 - Em vez de `site-dakota.yml` + tags `never` + `uninstall.yml`: o catálogo,
   as fases e, nas features com **revert**, a reversão ao desligar (Caps Lock,
   contenção de workers do GDM, trava do KeePassXC, KeePassXC-Browser e
-  autostart, Proton Pass, ssh-askpass, atalhos no estilo Omarchy, libfprint,
-  pcscd).
+  autostart, Proton Pass, ssh-askpass, atalhos no estilo Omarchy, web apps
+  do Firefox, libfprint, pcscd).
 - O libfprint goodix538d não é mais compilado aqui: vem nas imagens do
   Dakota. A play `libfprint` só remove o que instalações antigas deixaram em
   `/usr/local`.

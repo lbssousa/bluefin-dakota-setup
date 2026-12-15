@@ -1,0 +1,119 @@
+---
+# Web apps do Firefox, parte de cada pessoa: os sites de firefox_webapps
+# (group_vars/all/main.yml, ou o users/<login>.yml de cada um) como Taskbar
+# Tabs do Firefox Flatpak, cada um com janela, ícone e lançador próprios e no
+# seu container. O Firefox não tem CLI nem política para criá-las:
+# files/firefox-webapps.py grava o que ele grava ao fixar uma aba — a entrada
+# no taskbartabs/taskbartabs.json do perfil padrão e o lançador
+# ~/.local/share/applications/org.mozilla.firefox.webapp-<id>.desktop —, sem
+# o diálogo do portal para cada site. As Taskbar Tabs em si são ligadas pela
+# fase de sistema (playbooks/system/firefox-webapps.yml).
+#
+# O Firefox guarda o registro em memória e o sobrescreve: com ele aberto, a
+# execução pede para fechá-lo; se continuar aberto, o registro fica para a
+# próxima vez (os lançadores dos web apps já registrados são gravados mesmo
+# assim). Web apps fixados no próprio Firefox ficam como estão.
+#
+# Desligada (revert): os lançadores saem e, com o Firefox fechado, as
+# entradas do registro e os ícones também.
+#
+# Uso: just apply firefox-webapps
+- name: Web apps do Firefox (Taskbar Tabs)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: [firefox-webapps]
+
+  vars:
+    feature_on: "{{ features['firefox-webapps'] | default(true) }}"
+    firefox_webapps_script: "{{ playbook_dir }}/files/firefox-webapps.py"
+    firefox_webapps_config:
+      apps: "{{ firefox_webapps }}"
+      flatpak_id: "{{ firefox_flatpak_id }}"
+      exec_argv: "{{ firefox_webapps_exec_argv }}"
+      try_exec: "{{ firefox_webapps_try_exec }}"
+      profiles_dirs: "{{ firefox_profiles_dirs }}"
+      profile: "{{ firefox_webapps_profile }}"
+      applications_dir: "{{ firefox_webapps_applications_dir }}"
+    firefox_webapps_action: "{{ 'apply' if feature_on | bool else 'remove' }}"
+
+  tasks:
+    - name: Ver se o Firefox Flatpak está instalado
+      ansible.builtin.command: flatpak info {{ firefox_flatpak_id }}
+      register: firefox_installed
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Avisar e pular sem o Firefox Flatpak
+      ansible.builtin.debug:
+        msg: >-
+          PULADO: o Flatpak {{ firefox_flatpak_id }} não está instalado (a
+          fase de sistema também não liga as Taskbar Tabs sem ele).
+      when: feature_on | bool and firefox_installed.rc != 0
+
+    # Desligada sem o Firefox instalado, só os lançadores podem ter ficado.
+    - name: Taskbar Tabs
+      when: firefox_installed.rc == 0 or not feature_on | bool
+      block:
+        - name: Ver o perfil, o registro e se o Firefox está aberto
+          ansible.builtin.command:
+            cmd: "{{ firefox_webapps_python }} {{ firefox_webapps_script | quote }}"
+            stdin: >-
+              {{ firefox_webapps_config | combine({'action': 'plan',
+                 'apps': firefox_webapps if feature_on | bool else []}) | to_json }}
+          register: firefox_webapps_plan_raw
+          changed_when: false
+          check_mode: false
+
+        - name: Interpretar
+          ansible.builtin.set_fact:
+            firefox_webapps_plan: "{{ firefox_webapps_plan_raw.stdout | from_json }}"
+
+        - name: Avisar que o Firefox ainda não tem perfil
+          ansible.builtin.debug:
+            msg: >-
+              PULADO: o Firefox ainda não tem perfil
+              ({{ firefox_profiles_dirs | first }}). Abra-o uma vez (e
+              feche), depois rode `just apply firefox-webapps`.
+          when: feature_on | bool and firefox_webapps_plan.profile is none
+
+        # Sem terminal, o pause não espera: segue e só avisa no fim.
+        - name: Pedir para fechar o Firefox
+          ansible.builtin.pause:
+            prompt: >-
+              O Firefox está aberto, e o registro das Taskbar Tabs só pode ser
+              gravado com ele fechado. Feche-o por completo (todas as janelas)
+              e tecle Enter
+          when:
+            - firefox_webapps_plan.profile is not none
+            - firefox_webapps_plan.registry_pending | bool
+            - firefox_webapps_plan.firefox_running | bool
+
+        - name: "{{ 'Criar os web apps' if feature_on | bool else 'Remover os web apps' }}"
+          ansible.builtin.command:
+            cmd: "{{ firefox_webapps_python }} {{ firefox_webapps_script | quote }}"
+            stdin: "{{ firefox_webapps_config | combine({'action': firefox_webapps_action}) | to_json }}"
+          register: firefox_webapps_apply_raw
+          changed_when: (firefox_webapps_apply_raw.stdout | from_json).changes | length > 0
+          when: firefox_webapps_plan.profile is not none or not feature_on | bool
+
+        # Vazio quando a gravação foi pulada (sem perfil, ou --check).
+        - name: Interpretar o resultado
+          ansible.builtin.set_fact:
+            firefox_webapps_result: >-
+              {{ firefox_webapps_apply_raw.stdout | from_json
+                 if firefox_webapps_apply_raw.stdout | default('') | length > 0
+                 else {'changes': [], 'warnings': []} }}
+
+        - name: Listar as mudanças
+          ansible.builtin.debug:
+            msg: "{{ firefox_webapps_result.changes }}"
+          when: firefox_webapps_result.changes | length > 0
+
+        - name: Avisos
+          ansible.builtin.debug:
+            msg: "AVISO: {{ item }}"
+          loop: "{{ firefox_webapps_result.warnings }}"
+          loop_control:
+            label: "{{ item | truncate(60) }}"

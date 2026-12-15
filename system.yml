@@ -37,6 +37,9 @@
 - name: Contenção de enxurradas de gdm-session-worker
   ansible.builtin.import_playbook: playbooks/system/gdm-worker-watchdog.yml
 
+- name: "Web apps do Firefox: Taskbar Tabs ligadas no Firefox Flatpak"
+  ansible.builtin.import_playbook: playbooks/system/firefox-webapps.yml
+
 - name: VSCode (snap)
   ansible.builtin.import_playbook: playbooks/system/vscode.yml
 
