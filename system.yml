@@ -49,6 +49,9 @@
 - name: Neovim (Homebrew)
   ansible.builtin.import_playbook: playbooks/system/neovim.yml
 
+- name: Zed (Homebrew)
+  ansible.builtin.import_playbook: playbooks/system/zed.yml
+
 - name: systemd-boot sem menu
   ansible.builtin.import_playbook: playbooks/system/systemd-boot.yml
 

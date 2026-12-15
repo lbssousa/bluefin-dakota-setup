@@ -1,0 +1,55 @@
+---
+# Zed, parte da máquina: o cask "zed" do Homebrew principal (homebrew/cask),
+# no prefixo do administrador, com o binário em <prefixo>/bin, no PATH de
+# todo mundo. A configuração de cada pessoa fica em playbooks/user/zed.yml.
+#
+# O Zed vinha do cask "zed-linux" do tap ublue-os (o que o `ujust
+# install-dev-ides` da imagem ainda oferece), que não existe mais. Uma
+# instalação antiga dele sai antes: os dois casks disputam o link bin/zed.
+#
+# O cask liga o .desktop só em ~/.local/share/applications de quem roda o
+# Homebrew (o administrador); as outras contas têm o `zed` no PATH, sem o
+# ícone no GNOME.
+#
+# Uso: just apply zed
+- name: Zed (Homebrew)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: [zed]
+
+  vars:
+    feature_on: "{{ features['zed'] | default(true) }}"
+
+  tasks:
+    - name: Zed
+      when: feature_on | bool
+      block:
+        - name: Ver se há o zed-linux do tap ublue-os, que não existe mais
+          ansible.builtin.stat:
+            path: "{{ homebrew_prefix }}/Caskroom/{{ zed_legacy_cask }}"
+          register: zed_legacy
+
+        - name: Remover o zed-linux
+          ansible.builtin.command: >-
+            {{ homebrew_prefix }}/bin/brew uninstall --cask --force {{ zed_legacy_cask }}
+          register: zed_legacy_uninstall
+          failed_when: false
+          changed_when: zed_legacy_uninstall.rc == 0
+          when: zed_legacy.stat.exists
+
+        - name: Avisar se o zed-linux não saiu
+          ansible.builtin.debug:
+            msg: >-
+              O Homebrew não removeu o {{ zed_legacy_cask }} (o tap não tem mais
+              a definição dele): apague {{ homebrew_prefix }}/Caskroom/{{ zed_legacy_cask }}
+              e o link {{ homebrew_prefix }}/bin/zed, e rode `just apply zed`.
+              {{ zed_legacy_uninstall.stderr | default('') }}
+          when: zed_legacy.stat.exists and zed_legacy_uninstall.rc != 0
+
+        - name: Instalar o Zed via Homebrew (cask)
+          community.general.homebrew_cask:
+            name: "{{ zed_cask }}"
+            path: "{{ homebrew_prefix }}/bin"
+            state: present
+          when: not zed_legacy.stat.exists or zed_legacy_uninstall.rc == 0

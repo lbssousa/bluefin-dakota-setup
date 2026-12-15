@@ -61,8 +61,8 @@ sistema fala com uma sessão de usuário.
 
 O Homebrew do Dakota pertence ao primeiro usuário (o administrador) e não
 se divide entre contas: as fórmulas (Neovim, rclone, pass-cli,
-make/gawk) entram na fase de sistema, rodando como esse administrador, e
-ficam no PATH de todo mundo.
+make/gawk) e o cask do Zed entram na fase de sistema, rodando como esse
+administrador, e ficam no PATH de todo mundo.
 
 ## Pré-requisitos
 
@@ -133,7 +133,8 @@ o regera). Os playbooks são idempotentes — rodar de novo é seguro.
 ## O que muda em relação ao bluefin-initial-setup
 
 - Só o Dakota: ficaram de fora o PAM via `authselect` (`playbooks/yubikey.yml`
-  de lá), o tap `ublue-os` do Homebrew (no Dakota o Zed vem do `ujust`), o
+  de lá), o tap `ublue-os` do Homebrew (o Zed vem do cask `zed` do Homebrew
+  principal; o `zed-linux` do tap não existe mais), o
   submódulo `bluefin-distrobox-libfprint` (Fedora) e o TeX Live/LilyPond em
   `/opt` (já desabilitado lá; hoje vêm do container
   [distrobox-typesetting](https://github.com/lbssousa/distrobox-typesetting)).

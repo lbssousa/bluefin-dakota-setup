@@ -1,8 +1,8 @@
 ---
 # Zed — Podman como runtime de dev containers
 # (zed.dev/docs/dev-containers): sem "use_podman": true o Zed tenta o
-# Docker, e no Dakota só o Podman vem instalado. O Zed em si vem do `ujust`
-# da imagem.
+# Docker, e no Dakota só o Podman vem instalado. O Zed em si é da fase de
+# sistema (playbooks/system/zed.yml, cask do Homebrew).
 #
 # Só cria ~/.config/zed/settings.json se ele ainda não existir: o arquivo
 # acumula preferências pessoais (tema, fonte, keybindings), e o

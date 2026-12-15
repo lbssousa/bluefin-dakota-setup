@@ -51,7 +51,7 @@ desfaz na próxima execução; senão, desligar só para de gerenciar.
 | VSCode (snap) | `vscode` | adds o snap code (classic); pula se não houver snapd | system | ligada | não |
 | Emacs (snap) | `emacs` | adds o snap emacs (classic), AUCTeX, yasnippet, lsp-mode e o tema classic; modifies ~/.config/emacs/init.el (um bloco gerenciado) | system, user | ligada | não |
 | Neovim + LazyVim | `neovim` | adds o Neovim (Homebrew), o starter do LazyVim (se ~/.config/nvim não existir), o extra de LaTeX e o gregorio.nvim | system, user | ligada | não |
-| Zed com Podman | `zed` | adds ~/.config/zed/settings.json com use_podman (só se o arquivo ainda não existir) | user | ligada | não |
+| Zed com Podman | `zed` | adds o Zed (cask zed do Homebrew; remove o zed-linux do tap ublue-os, que não existe mais) e ~/.config/zed/settings.json com use_podman (só se o arquivo ainda não existir) | system, user | ligada | não |
 
 ## Boot e hardware
 
