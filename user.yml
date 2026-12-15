@@ -14,7 +14,7 @@
 - name: "Preflight: como o usuário, na sessão gráfica, com a seleção"
   ansible.builtin.import_playbook: playbooks/user/preflight.yml
 
-- name: ssh-askpass gráfico
+- name: "ssh-askpass: remover o SSH_ASKPASS de versões antigas"
   ansible.builtin.import_playbook: playbooks/user/ssh-askpass.yml
 
 - name: "Bitwarden: agente SSH da sessão (opt-in)"

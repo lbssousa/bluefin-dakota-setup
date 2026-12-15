@@ -38,7 +38,7 @@ Algumas features têm alternativas, perguntadas logo depois das features
 | Escolha | Onde | Notas |
 |---|---|---|
 | `flatpak` (padrão) | Flatpak de sistema, do Flathub | um para todos os usuários |
-| `snap` | snap `keepassxc` (strict) | precisa do snapd provisionado |
+| `snap` | snap `keepassxc` (strict) | pelo snapd da imagem |
 | `appimage` | AppImage oficial em `/usr/local/opt/keepassxc`, links em `/usr/local/bin`, polkit action do Quick Unlock em `/usr/local/share/polkit-1/actions` | conferido pelo `.DIGEST`; atualizado para a release nova a cada `just system` |
 | `distrobox` | container `keepassxc` (Debian sid, `keepassxc-full`) de cada usuário, exportado para `~/.local` | a menor imagem que já traz o 2.8.0 e passa pelo init do distrobox; atualize com `distrobox upgrade keepassxc` |
 
@@ -60,19 +60,18 @@ fronteira: nada na fase de usuário vira root ou instala software (a exceção
 sistema fala com uma sessão de usuário.
 
 O Homebrew do Dakota pertence ao primeiro usuário (o administrador) e não
-se divide entre contas: as fórmulas (Neovim, rclone, pass-cli,
-make/gawk) e o cask do Zed entram na fase de sistema, rodando como esse
-administrador, e ficam no PATH de todo mundo.
+se divide entre contas: as fórmulas (Neovim, rclone, pass-cli) e o
+cask do Zed entram na fase de sistema, rodando como esse administrador, e
+ficam no PATH de todo mundo.
 
 ## Pré-requisitos
 
 - Um Bluefin Dakota com sessão GNOME.
 - `run0` (systemd) e, para a fase de sistema, um usuário no grupo `wheel`
   que seja o dono do Homebrew (`/home/linuxbrew`).
-- `just` e o Homebrew, que vêm na imagem. O `ansible`, a collection
-  `community.general` e o `gum` são instalados pelo `just` quando faltam.
-- Para o VSCode e o Emacs: o snapd já provisionado (o Dakota não o traz; sem
-  ele, essas features avisam e pulam).
+- `just`, `gum`, o snapd (VSCode, Emacs e o KeePassXC em snap) e o
+  Homebrew, que vêm na imagem. O `ansible` e a collection `community.general`
+  são instalados pelo `just` quando faltam (e o `gum`, se faltar).
 
 ### Privilégio: run0 --empower
 
@@ -158,6 +157,14 @@ o regera). Os playbooks são idempotentes — rodar de novo é seguro.
   antes, dentro do sandbox, sai do Firefox na próxima execução, com o
   talk-name `org.freedesktop.Flatpak`; os navegadores da família Chromium
   continuam com ela.
+- A feature `ssh-askpass` não configura mais nada: o Dakota não traz um
+  `ssh-askpass` que sirva sozinho, e o `gcr-ssh-agent` da imagem
+  dakota-inspiron-5490 já pede o PIN e o toque da chave FIDO2. Ela só
+  remove o `~/.config/environment.d/30-ssh-askpass.conf` de versões antigas
+  (como a `libfprint`).
+- O ble.sh é compilado com o `make`/`gawk` da imagem, sem o Homebrew; ele e
+  o Readline estilo Fish (`bash-completion`) vêm desligados por padrão,
+  porque o shell de login da imagem dakota-inspiron-5490 é o fish.
 - As contas de `extra_users` ficam com o shell padrão do `useradd` (fish na
   imagem dakota-inspiron-5490), a não ser que a entrada defina `shell`.
 - A trava do KeePassXC tranca as bases de **toda** sessão aberta, não só a de

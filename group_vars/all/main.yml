@@ -50,9 +50,9 @@ gcr_ssh_agent_units:
 # também procura actions em /usr/local/share/polkit-1/actions/.
 bitwarden_polkit_action_dest: /usr/local/share/polkit-1/actions/com.bitwarden.Bitwarden.policy
 
-# VSCode e Emacs via snap (playbooks/system/{vscode,emacs}.yml). O Dakota
-# não traz snapd na imagem: as plays pressupõem que ele já foi provisionado
-# e, sem o binário `snap`, avisam e pulam. O snap "emacs" põe o binário em
+# VSCode e Emacs via snap (playbooks/system/{vscode,emacs}.yml), pelo snapd
+# que vem na imagem do Dakota; sem o binário `snap`, as plays avisam e
+# pulam. O snap "emacs" põe o binário em
 # /snap/bin, que pode não estar no PATH do ansible-playbook — por isso o
 # caminho completo.
 vscode_snap_name: code
@@ -164,7 +164,7 @@ gdm_worker_watchdog_image_unit: /usr/lib/systemd/system/gdm-worker-watchdog.serv
 # escolhido em `just configure` (scripts/features.py passa a escolha nesta
 # variável; o padrão vem de features.yml), sempre 2.8.0 ou posterior:
 #   flatpak    Flatpak de sistema, do Flathub
-#   snap       snap "keepassxc" (strict); pula se não houver snapd
+#   snap       snap "keepassxc" (strict), pelo snapd da imagem
 #   appimage   o AppImage oficial (GitHub, conferido pelo .DIGEST) em
 #              /usr/local/opt, com links em /usr/local/bin e um .desktop
 #   distrobox  um container Debian sid de cada usuário (fase de usuário):
@@ -287,13 +287,9 @@ libfprint_usrlocal_libdir: "{{ libfprint_usrlocal_prefix }}/lib64"
 libfprint_fprintd_dropin: /etc/systemd/system/fprintd.service.d/override.conf
 libfprint_udev_rule: /etc/udev/rules.d/70-libfprint-2.rules
 
-# ble.sh (playbooks/{system,user}/blesh.yml) — sem fórmula no Homebrew:
-# compilado do código-fonte (make install) em ~/.local; make/gawk vêm do
-# Homebrew só para o build.
+# ble.sh (playbooks/user/bash.yml) — sem fórmula no Homebrew: compilado do
+# código-fonte (make install) em ~/.local, com o make/gawk da imagem.
 blesh_repo: https://github.com/akinomyoga/ble.sh.git
-blesh_build_deps:
-  - make
-  - gawk
 blesh_src_dir: "{{ target_xdg_data_home }}/ble.sh-src"
 blesh_install_prefix: "{{ target_home }}/.local"
 blesh_entry: "{{ target_xdg_data_home }}/blesh/ble.sh"
@@ -305,15 +301,8 @@ systemd_boot_timeout: 0
 systemd_boot_console_mode: keep
 systemd_boot_editor: "no"
 
-# ssh-askpass gráfico (playbooks/user/ssh-askpass.yml): o primeiro destes que
-# existir vira o SSH_ASKPASS da sessão. O gcr4-ssh-askpass não serve (só
-# funciona chamado pelo gcr-ssh-agent).
-ssh_askpass_candidates:
-  - /usr/libexec/openssh/gnome-ssh-askpass
-  - /usr/libexec/openssh/ssh-askpass
-  - /usr/lib/ssh/ssh-askpass
-  - /usr/bin/ssh-askpass
-ssh_askpass_require: prefer
+# ssh-askpass gráfico (playbooks/user/ssh-askpass.yml, desabilitada): o
+# arquivo que versões antigas gravavam e que a play agora remove.
 ssh_askpass_conf: "{{ target_home }}/.config/environment.d/30-ssh-askpass.conf"
 
 # Atalhos no estilo Omarchy (playbooks/user/omarchy-keybindings.yml).

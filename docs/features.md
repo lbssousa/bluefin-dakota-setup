@@ -17,7 +17,6 @@ desfaz na próxima execução; senão, desligar só para de gerenciar.
 | Feature | Tag | Efeito | Fases | Padrão | Reverte |
 |---|---|---|---|---|---|
 | Trava do KeePassXC ao remover a YubiKey | `keepassxc-yubikey-lock` | adds uma regra udev e um script que trancam o KeePassXC de cada sessão aberta quando a YubiKey sai da porta USB | system | ligada | sim |
-| ssh-askpass gráfico | `ssh-askpass` | adds SSH_ASKPASS e SSH_ASKPASS_REQUIRE=prefer em ~/.config/environment.d (PIN/toque da chave FIDO2 sem terminal) | user | ligada | sim |
 
 ## Gerenciadores de senha
 
@@ -41,14 +40,14 @@ desfaz na próxima execução; senão, desligar só para de gerenciar.
 
 | Feature | Tag | Efeito | Fases | Padrão | Reverte |
 |---|---|---|---|---|---|
-| Readline estilo Fish | `bash-completion` | modifies ~/.inputrc (completion case-insensitive, busca no histórico pelas setas) | user | ligada | não |
-| ble.sh | `blesh` | adds make/gawk (Homebrew) e o ble.sh em ~/.local (syntax highlighting, autosuggestions); modifies ~/.bashrc | system, user | ligada | não |
+| Readline estilo Fish | `bash-completion` | modifies ~/.inputrc (completion case-insensitive, busca no histórico pelas setas); desligada por padrão, porque o shell de login da imagem dakota-inspiron-5490 é o fish | user | desligada | não |
+| ble.sh | `blesh` | adds o ble.sh em ~/.local, compilado com o make/gawk da imagem (syntax highlighting, autosuggestions); modifies ~/.bashrc; desligada por padrão, porque o shell de login da imagem dakota-inspiron-5490 é o fish | user | desligada | não |
 
 ## Editores e desenvolvimento
 
 | Feature | Tag | Efeito | Fases | Padrão | Reverte |
 |---|---|---|---|---|---|
-| VSCode (snap) | `vscode` | adds o snap code (classic); pula se não houver snapd | system | ligada | não |
+| VSCode (snap) | `vscode` | adds o snap code (classic), pelo snapd da imagem | system | ligada | não |
 | Emacs (snap) | `emacs` | adds o snap emacs (classic), AUCTeX, yasnippet, lsp-mode e o tema classic; modifies ~/.config/emacs/init.el (um bloco gerenciado) | system, user | ligada | não |
 | Neovim + LazyVim | `neovim` | adds o Neovim (Homebrew), o starter do LazyVim (se ~/.config/nvim não existir), o extra de LaTeX e o gregorio.nvim | system, user | ligada | não |
 | Zed com Podman | `zed` | adds o Zed (cask zed do Homebrew; remove o zed-linux do tap ublue-os, que não existe mais) e ~/.config/zed/settings.json com use_podman (só se o arquivo ainda não existir) | system, user | ligada | não |
@@ -72,4 +71,4 @@ Features com alternativas, escolhidas em `just configure` logo depois das featur
 
 | Feature | Pergunta | Escolhas | Padrão | Variável |
 |---|---|---|---|---|
-| KeePassXC | Como instalar o KeePassXC? | `flatpak`: Flatpak de sistema (Flathub)<br>`snap`: snap (strict; precisa do snapd)<br>`appimage`: AppImage oficial em /usr/local (atualizado a cada execução)<br>`distrobox`: distrobox Debian sid (keepassxc-full) de cada usuário | `flatpak` | `keepassxc_install_method` |
+| KeePassXC | Como instalar o KeePassXC? | `flatpak`: Flatpak de sistema (Flathub)<br>`snap`: snap (strict; pelo snapd da imagem)<br>`appimage`: AppImage oficial em /usr/local (atualizado a cada execução)<br>`distrobox`: distrobox Debian sid (keepassxc-full) de cada usuário | `flatpak` | `keepassxc_install_method` |

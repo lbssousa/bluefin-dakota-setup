@@ -61,10 +61,11 @@ features:
   - id: ssh-askpass
     group: security
     title: ssh-askpass gráfico
-    effect: adds SSH_ASKPASS e SSH_ASKPASS_REQUIRE=prefer em ~/.config/environment.d (PIN/toque da chave FIDO2 sem terminal)
+    effect: removes o ~/.config/environment.d/30-ssh-askpass.conf deixado por versões antigas (o Dakota não traz um ssh-askpass que sirva sozinho; o gcr-ssh-agent da imagem dakota-inspiron-5490 pede o PIN e o toque da chave FIDO2)
     phases: [user]
-    default: true
+    default: false
     revert: true
+    hidden: true
 
   - id: bitwarden
     group: passwords
@@ -95,7 +96,7 @@ features:
       default: flatpak
       choices:
         - {id: flatpak, title: Flatpak de sistema (Flathub)}
-        - {id: snap, title: snap (strict; precisa do snapd)}
+        - {id: snap, title: snap (strict; pelo snapd da imagem)}
         - {id: appimage, title: AppImage oficial em /usr/local (atualizado a cada execução)}
         - {id: distrobox, title: distrobox Debian sid (keepassxc-full) de cada usuário}
 
@@ -142,23 +143,23 @@ features:
   - id: bash-completion
     group: shell
     title: Readline estilo Fish
-    effect: modifies ~/.inputrc (completion case-insensitive, busca no histórico pelas setas)
+    effect: modifies ~/.inputrc (completion case-insensitive, busca no histórico pelas setas); desligada por padrão, porque o shell de login da imagem dakota-inspiron-5490 é o fish
     phases: [user]
-    default: true
+    default: false
     revert: false
 
   - id: blesh
     group: shell
     title: ble.sh
-    effect: adds make/gawk (Homebrew) e o ble.sh em ~/.local (syntax highlighting, autosuggestions); modifies ~/.bashrc
-    phases: [system, user]
-    default: true
+    effect: adds o ble.sh em ~/.local, compilado com o make/gawk da imagem (syntax highlighting, autosuggestions); modifies ~/.bashrc; desligada por padrão, porque o shell de login da imagem dakota-inspiron-5490 é o fish
+    phases: [user]
+    default: false
     revert: false
 
   - id: vscode
     group: dev
     title: VSCode (snap)
-    effect: adds o snap code (classic); pula se não houver snapd
+    effect: adds o snap code (classic), pelo snapd da imagem
     phases: [system]
     default: true
     revert: false

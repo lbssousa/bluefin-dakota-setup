@@ -25,8 +25,8 @@
     - name: Avisar que o snap não foi encontrado
       ansible.builtin.debug:
         msg: >-
-          PULADO: snap não encontrado no PATH. Provisione e habilite o snapd
-          e rode `just apply emacs`.
+          PULADO: snap não encontrado no PATH (o snapd vem na imagem do
+          Dakota: confira se a sua está atualizada) e rode `just apply emacs`.
       when: feature_on | bool and emacs_snap_check.rc != 0
 
     # retries: mesmo motivo de playbooks/system/vscode.yml.

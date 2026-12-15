@@ -1,7 +1,7 @@
 ---
 # VSCode via snap (pacote "code", confinamento classic — o único em que é
-# publicado). O Dakota não traz snapd na imagem: provisioná-lo fica fora
-# do escopo; sem o binário `snap`, a play avisa e pula.
+# publicado), pelo snapd que vem na imagem do Dakota (snapd.socket ligado
+# de fábrica); sem o binário `snap`, a play avisa e pula.
 #
 # Uso: just apply vscode
 - name: VSCode (snap)
@@ -24,8 +24,8 @@
     - name: Avisar que o snap não foi encontrado
       ansible.builtin.debug:
         msg: >-
-          PULADO: snap não encontrado no PATH. Provisione e habilite o snapd
-          e rode `just apply vscode`.
+          PULADO: snap não encontrado no PATH (o snapd vem na imagem do
+          Dakota: confira se a sua está atualizada) e rode `just apply vscode`.
       when: feature_on | bool and vscode_snap_check.rc != 0
 
     # retries: o snap "code" é grande (~545MB, mais o core20) e o download

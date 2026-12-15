@@ -35,7 +35,7 @@
       ansible.builtin.debug:
         msg: >-
           PULADO: {{ emacs_bin }} não existe — o Emacs vem do snap, na fase
-          de sistema (`just system`, que precisa do snapd).
+          de sistema (`just system`).
       when: feature_on | bool and not emacs_bin_stat.stat.exists
 
     - name: Configuração inicial do Emacs

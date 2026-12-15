@@ -9,7 +9,7 @@
 #                    Editor"): syntax highlighting e autosuggestions (em
 #                    cinza a partir do histórico, aceitas com End/→). Sem
 #                    fórmula no Homebrew: compilado do código-fonte em
-#                    ~/.local, com o make/gawk que a fase de sistema instala.
+#                    ~/.local, com o make/gawk que vêm na imagem.
 #
 # ~/.inputrc e ~/.bashrc são editados de forma não destrutiva
 # (lineinfile/blockinfile com marcador próprio): o resto do arquivo continua
@@ -98,14 +98,11 @@
             path: "{{ blesh_entry }}"
           register: blesh_entry_stat
 
-        # make/gawk do Homebrew (playbooks/system/blesh.yml): o PATH desta
-        # fase pode não ter o prefixo, então ele vai na frente.
+        # make/gawk vêm na imagem (/usr/bin).
         - name: Compilar e instalar o ble.sh (make install)
           ansible.builtin.command:
             cmd: "make install PREFIX={{ blesh_install_prefix }}"
             chdir: "{{ blesh_src_dir }}"
-          environment:
-            PATH: "{{ homebrew_prefix }}/bin:{{ lookup('ansible.builtin.env', 'PATH') }}"
           when: not blesh_entry_stat.stat.exists or blesh_git_result.changed
           changed_when: true
 

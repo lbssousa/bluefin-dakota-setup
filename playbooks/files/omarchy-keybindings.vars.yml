@@ -43,7 +43,8 @@ omarchy_scan_schemas:
 # Abre o navegador padrão (x-scheme-handler/https) pela ação do .desktop
 # passada como argumento (new-window, new-private-window: Firefox,
 # Chromium, Brave…). Sem a ação, new-window cai no launch comum; a janela
-# privativa não abre uma comum no lugar. O xdg-mime não vem na imagem.
+# privativa não abre uma comum no lugar. O xdg-mime (na imagem desde
+# dezembro de 2026) só diria qual é o navegador, não abriria a ação.
 omarchy_browser_command: >-
   /usr/bin/python3 -c 'import sys, gi; gi.require_version("GioUnix", "2.0");
   from gi.repository import Gio, GioUnix;
