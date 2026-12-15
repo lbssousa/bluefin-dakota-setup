@@ -9,9 +9,9 @@
 #              keepassxc_appimage_version), conferido pelo .DIGEST, em
 #              /usr/local/opt/keepassxc; keepassxc, keepassxc-proxy e
 #              keepassxc-cli em /usr/local/bin são links para ele (o AppRun
-#              escolhe pelo nome), mais um .desktop e o ícone em
-#              /usr/local/share e a polkit action do Quick Unlock (o polkitd
-#              não enxerga a que vem dentro do AppImage). Cada execução
+#              escolhe pelo nome), mais um .desktop e os ícones (do app e
+#              da bandeja) em /usr/local/share e a polkit action do Quick
+#              Unlock (o polkitd não enxerga a que vem dentro do AppImage). Cada execução
 #              atualiza para a release nova. O runtime é estático: não
 #              precisa da libfuse2, só do fusermount3 do host.
 #   distrobox  nada aqui além de conferir o distrobox: o container é de cada
@@ -160,7 +160,7 @@
                     - "{{ keepassxc_appimage_dir }}"
                     - "{{ keepassxc_appimage_bin_dir }}"
                     - "{{ keepassxc_appimage_desktop | dirname }}"
-                    - "{{ keepassxc_appimage_icon | dirname }}"
+                    - "{{ keepassxc_appimage_icon_dir }}"
                     - "{{ keepassxc_appimage_polkit_action | dirname }}"
 
                 # Com checksum, o get_url só baixa de novo quando o arquivo
@@ -181,15 +181,16 @@
                     state: link
                   loop: [keepassxc, keepassxc-proxy, keepassxc-cli]
 
-                - name: Instalar o ícone
+                - name: Instalar os ícones (do app e da bandeja)
                   ansible.builtin.get_url:
                     url: >-
                       https://raw.githubusercontent.com/{{ keepassxc_appimage_repo }}/{{
-                      keepassxc_release_tag }}/share/icons/application/scalable/apps/keepassxc.svg
-                    dest: "{{ keepassxc_appimage_icon }}"
+                      keepassxc_release_tag }}/share/icons/application/scalable/apps/{{ item }}.svg
+                    dest: "{{ keepassxc_appimage_icon_dir }}/{{ item }}.svg"
                     owner: root
                     group: root
                     mode: "0644"
+                  loop: "{{ keepassxc_appimage_icons }}"
 
                 # Na primeira execução, o AppRun ainda grava um .desktop
                 # próprio em ~/.local/share/applications (mesmo id), que

@@ -203,7 +203,19 @@ keepassxc_appimage_dir: /usr/local/opt/keepassxc
 keepassxc_appimage_path: "{{ keepassxc_appimage_dir }}/KeePassXC-x86_64.AppImage"
 keepassxc_appimage_bin_dir: /usr/local/bin
 keepassxc_appimage_desktop: /usr/local/share/applications/org.keepassxc.KeePassXC.desktop
-keepassxc_appimage_icon: /usr/local/share/icons/hicolor/scalable/apps/keepassxc.svg
+keepassxc_appimage_icon_dir: /usr/local/share/icons/hicolor/scalable/apps
+# O ícone do app e os da bandeja: o KeePassXC anuncia o ícone da bandeja
+# pelo nome (keepassxc-locked etc.), e o do AppImage fica dentro dele,
+# fora do tema de ícones do host; sem eles, a extensão AppIndicator mostra
+# três pontos.
+keepassxc_appimage_icons:
+  - keepassxc
+  - keepassxc-locked
+  - keepassxc-unlocked
+  - keepassxc-monochrome-dark
+  - keepassxc-monochrome-dark-locked
+  - keepassxc-monochrome-light
+  - keepassxc-monochrome-light-locked
 # Polkit action do Quick Unlock: a que vem dentro do AppImage não é vista
 # pelo polkitd do host.
 keepassxc_appimage_polkit_action: /usr/local/share/polkit-1/actions/org.keepassxc.KeePassXC.policy
@@ -239,7 +251,8 @@ keepassxc_methods:
     icon: keepassxc
     desktop: org.keepassxc.KeePassXC.desktop
     remove: >-
-      run0 rm -r {{ keepassxc_appimage_dir }} {{ keepassxc_appimage_desktop }} {{ keepassxc_appimage_icon }}
+      run0 rm -r {{ keepassxc_appimage_dir }} {{ keepassxc_appimage_desktop }}
+      {{ keepassxc_appimage_icon_dir }}/{{ '{' ~ keepassxc_appimage_icons | join(',') ~ '}' }}.svg
       {{ keepassxc_appimage_polkit_action }} {{ keepassxc_appimage_bin_dir }}/keepassxc{,-proxy,-cli}
   distrobox:
     title: distrobox
