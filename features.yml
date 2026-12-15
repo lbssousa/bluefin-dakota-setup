@@ -118,7 +118,7 @@ features:
   - id: capslock
     group: desktop
     title: Caps Lock via kanata
-    effect: adds kanata (Homebrew) como serviço de sistema com /etc/kanata/kanata.kbd (toque = Esc, segurar = Ctrl, Shift+Caps Lock = Caps Lock)
+    effect: adds /etc/kanata/kanata.kbd e liga o kanata.service da imagem (toque = Esc, segurar = Ctrl, Shift+Caps Lock = Caps Lock)
     phases: [system]
     default: true
     revert: true

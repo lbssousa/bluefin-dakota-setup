@@ -60,7 +60,7 @@ fronteira: nada na fase de usuário vira root ou instala software (a exceção
 sistema fala com uma sessão de usuário.
 
 O Homebrew do Dakota pertence ao primeiro usuário (o administrador) e não
-se divide entre contas: as fórmulas (kanata, Neovim, rclone, pass-cli,
+se divide entre contas: as fórmulas (Neovim, rclone, pass-cli,
 make/gawk) entram na fase de sistema, rodando como esse administrador, e
 ficam no PATH de todo mundo.
 
@@ -145,8 +145,11 @@ o regera). Os playbooks são idempotentes — rodar de novo é seguro.
 - O libfprint goodix538d não é mais compilado aqui: vem nas imagens do
   Dakota. A play `libfprint` só remove o que instalações antigas deixaram em
   `/usr/local`.
-- A configuração do kanata é da máquina, em `/etc/kanata/kanata.kbd`
-  (gerenciada), não mais o `~/.config/kanata/kanata.kbd` do administrador.
+- O kanata vem na imagem do Dakota, com o próprio `kanata.service` (sem
+  root): a feature `capslock` só grava a configuração, que é da máquina, em
+  `/etc/kanata/kanata.kbd` (não mais o `~/.config/kanata/kanata.kbd` do
+  administrador), e liga o serviço. A fórmula do Homebrew e a unidade
+  própria de versões anteriores são removidas na primeira execução.
 - A trava do KeePassXC tranca as bases de **toda** sessão aberta, não só a de
   quem rodou o Ansible.
 - O e-mail do rclone e as contas adicionais saíram do repositório para o

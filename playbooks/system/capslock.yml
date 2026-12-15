@@ -4,14 +4,18 @@
 # contrário do setxkbmap/"Origens de entrada" do GNOME. Portado de
 # lbssousa/nix-config (modules/system/core/localization.nix).
 #
-# O kanata roda como root (o /dev/uinput é root:root, sem grupo de acesso)
-# numa unidade de sistema própria em /etc/systemd/system — não pelo
-# `brew services`, que grava serviços de root em /usr/lib/systemd/system,
-# somente leitura no Dakota. A configuração é da máquina
-# (/etc/kanata/kanata.kbd): o kanata pega o teclado de todo mundo.
+# O kanata vem na imagem do Dakota (/usr/bin/kanata), com a unidade
+# /usr/lib/systemd/system/kanata.service: desligada por padrão, só sobe com
+# /etc/kanata/kanata.kbd presente e roda sem root (DynamicUser no grupo
+# input, dono do /dev/uinput). Esta play só grava a configuração — da
+# máquina: o kanata pega o teclado de todo mundo — e liga o serviço.
 #
-# Desligada (revert), para o serviço e remove a unidade e a configuração;
-# a fórmula do kanata fica no Homebrew.
+# Migração: versões antigas instalavam o kanata pelo Homebrew e uma unidade
+# própria, como root, em /etc/systemd/system, que encobria a da imagem. As
+# duas saem na próxima execução, com a feature ligada ou não.
+#
+# Desligada (revert), para e desabilita o serviço e remove /etc/kanata; o
+# kanata continua na imagem.
 #
 # Uso: just apply capslock
 - name: Caps Lock via kanata (evdev, toque=Esc / segurar=Ctrl)
@@ -24,12 +28,41 @@
     feature_on: "{{ features['capslock'] | default(true) }}"
 
   tasks:
-    - name: Instalar o kanata via Homebrew
+    - name: Remover o kanata do Homebrew (versões antigas desta feature)
       community.general.homebrew:
         name: kanata
         path: "{{ homebrew_prefix }}/bin"
-        state: present
-      when: feature_on | bool
+        state: absent
+
+    - name: Remover a unidade própria de versões antigas
+      become: true
+      block:
+        - name: Ver se a unidade antiga existe
+          ansible.builtin.stat:
+            path: "{{ kanata_legacy_systemd_unit }}"
+          register: kanata_legacy_unit
+
+        - name: Remover a unidade antiga (a da imagem volta a valer)
+          ansible.builtin.file:
+            path: "{{ kanata_legacy_systemd_unit }}"
+            state: absent
+          when: kanata_legacy_unit.stat.exists
+          notify:
+            - reload systemd
+            - restart kanata
+
+        # O link de multi-user.target.wants apontava para a unidade de /etc;
+        # sem ela fica pendurado. O enable abaixo cria o link certo.
+        - name: Remover o link de habilitação da unidade antiga
+          ansible.builtin.file:
+            path: /etc/systemd/system/multi-user.target.wants/kanata.service
+            state: absent
+          when: kanata_legacy_unit.stat.exists
+
+        - name: Recarregar o systemd já (o enable abaixo precisa ver a unidade da imagem)
+          ansible.builtin.systemd:
+            daemon_reload: true
+          when: kanata_legacy_unit.stat.exists
 
     - name: Caps Lock via kanata
       when: feature_on | bool
@@ -48,21 +81,9 @@
             mode: "0644"
           notify: restart kanata
 
-        - name: Instalar a unidade systemd do kanata
-          ansible.builtin.template:
-            src: kanata.service.j2
-            dest: "{{ kanata_systemd_unit }}"
-            owner: root
-            group: root
-            mode: "0644"
-          notify:
-            - reload systemd
-            - restart kanata
-
-        - name: Habilitar e iniciar o kanata
+        - name: Habilitar e iniciar o kanata da imagem
           ansible.builtin.systemd:
             name: kanata
-            daemon_reload: true
             enabled: true
             state: started
 
@@ -77,14 +98,10 @@
             state: stopped
           failed_when: false
 
-        - name: Remover a unidade e a configuração
+        - name: Remover a configuração
           ansible.builtin.file:
-            path: "{{ item }}"
+            path: "{{ kanata_config_dest | dirname }}"
             state: absent
-          loop:
-            - "{{ kanata_systemd_unit }}"
-            - "{{ kanata_config_dest | dirname }}"
-          notify: reload systemd
 
   handlers:
     - name: reload systemd
@@ -98,4 +115,5 @@
         name: kanata
         state: restarted
       become: true
+      when: feature_on | bool
       listen: restart kanata
